@@ -83,7 +83,7 @@ export function ReminderModal({
     <Modal isOpen={isOpen} onOpenChange={onOpenChange} size="sm">
       <ModalHeader
         title="Set reminder"
-        description="We'll remind you if a reading isn't recorded by its time. Reminders appear while Sweety is open in your browser."
+        description="We'll remind you if a reading isn't recorded by its time."
       />
       <form onSubmit={submit} noValidate className="flex min-h-0 flex-col gap-2">
         <ModalBody className="flex flex-col gap-2">

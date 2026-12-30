@@ -40,7 +40,7 @@ export function duplicateError(slot: SlotId) {
   return `You already have ${label.startsWith("A") ? "an" : "a"} ${label} reading for this date.`;
 }
 
-function isRealDate(date: string) {
+export function isRealDate(date: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(`${date}T00:00:00Z`);
   return !isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date);
@@ -85,21 +85,14 @@ export function todayIn(timeZone: string) {
 
 export function formatDate(date: string, options: Intl.DateTimeFormatOptions) {
   // UTC on both sides, so a plain calendar date never shifts by a day.
-  return new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(
+  const text = new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(
     new Date(`${date}T00:00:00Z`),
   );
+  return text.replace(/\bSept\b/, "Sep"); // Three letters, like the other months.
 }
 
-export function shiftMonth(month: string, by: number) {
-  const [year, index] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, index - 1 + by, 1)).toISOString().slice(0, 7);
-}
-
-export function daysInMonth(month: string) {
-  const [year, index] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, index, 0)).getUTCDate();
-}
-
+/** Rounded to one decimal place. */
 export function average(values: number[]) {
-  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+  const sum = values.reduce((total, value) => total + value, 0);
+  return Math.round((sum * 10) / values.length) / 10;
 }

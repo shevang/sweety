@@ -1,30 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { average, daysInMonth, formatDate, type Reading } from "@/lib/readings";
+import { average, formatDate, type Reading } from "@/lib/readings";
 import { cx } from "@/utils/cx";
 
-/** Daily range (bar) and daily average (dot). The table below has every value. */
+/** A line of each day's average, for days in one month. The table has every value. */
 export function MonthChart({
-  month,
+  from,
+  to,
   readings,
 }: {
-  month: string;
+  from: string;
+  to: string;
   readings: Reading[];
 }) {
   const [active, setActive] = useState<number | null>(null);
 
-  const values = readings.map(({ value }) => value);
-  const bottom = Math.floor((Math.min(...values) - 10) / 50) * 50;
-  const top = Math.max(Math.ceil((Math.max(...values) + 10) / 50) * 50, bottom + 100);
-  const step = top - bottom > 300 ? 100 : 50;
-  const ticks: number[] = [];
-  for (let tick = bottom; tick <= top; tick += step) ticks.push(tick);
-  const y = (value: number) => ((value - bottom) / (top - bottom)) * 100;
-
-  const count = daysInMonth(month);
+  const count = Number(to.slice(8));
   const days = Array.from({ length: count }, (_, index) => {
-    const date = `${month}-${String(index + 1).padStart(2, "0")}`;
+    const date = `${from.slice(0, 7)}-${String(index + 1).padStart(2, "0")}`;
     const taken = readings.filter((reading) => reading.date === date);
     if (!taken.length) return { date, summary: null };
     const dayValues = taken.map(({ value }) => value);
@@ -38,14 +32,35 @@ export function MonthChart({
       },
     };
   });
+  const averages = days.flatMap(({ summary }) => (summary ? [summary.average] : []));
+  const bottom = Math.floor((Math.min(...averages) - 10) / 50) * 50;
+  const top = Math.max(Math.ceil((Math.max(...averages) + 10) / 50) * 50, bottom + 100);
+  const step = top - bottom > 300 ? 100 : 50;
+  const ticks: number[] = [];
+  for (let tick = bottom; tick <= top; tick += step) ticks.push(tick);
+  const y = (value: number) => ((value - bottom) / (top - bottom)) * 100;
+
+  // One unit across per day. The line breaks at days without readings, rather
+  // than suggesting values for them.
+  const line = days
+    .map(({ summary }, index) => {
+      if (!summary) return "";
+      const command = index > 0 && days[index - 1].summary ? "L" : "M";
+      return `${command}${index + 0.5} ${100 - y(summary.average)}`;
+    })
+    .join("");
+  // A day with no neighbours has no line to sit on, so it always gets a dot.
+  const isAlone = (index: number) =>
+    !days[index - 1]?.summary && !days[index + 1]?.summary;
+
   const shown = active === null ? null : days[active];
 
   return (
     <figure>
       <figcaption>
-        <h2 className="text-headline-medium text-text-primary">Daily average</h2>
+        <h3 className="text-headline-medium text-text-primary">Daily average</h3>
         <p className="mt-1 text-body-regular text-text-secondary">
-          Dot: the day&apos;s average. Bar: lowest to highest. In mg/dl.
+          In mg/dl.
         </p>
       </figcaption>
       <div aria-hidden className="mt-6 flex gap-2">
@@ -69,32 +84,38 @@ export function MonthChart({
                 style={{ bottom: `${y(tick)}%` }}
               />
             ))}
+            <svg
+              viewBox={`0 0 ${count} 100`}
+              preserveAspectRatio="none"
+              className="absolute inset-0 size-full overflow-visible"
+            >
+              <path
+                d={line}
+                fill="none"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                className="stroke-brand"
+              />
+            </svg>
             <div className="absolute inset-0 flex">
               {days.map(({ date, summary }, index) => (
                 <div
                   key={date}
                   data-day={date}
-                  className={cx(
-                    "relative flex-1 rounded-sm",
-                    summary && active === index && "bg-accent-50",
-                  )}
+                  className="relative flex-1"
                   onPointerEnter={() => setActive(summary ? index : null)}
                   onPointerDown={() => setActive(summary ? index : null)}
                 >
-                  {summary && (
-                    <>
-                      <div
-                        className="absolute left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-accent-200"
-                        style={{
-                          bottom: `${y(summary.low)}%`,
-                          height: `${y(summary.high) - y(summary.low)}%`,
-                        }}
-                      />
-                      <div
-                        className="absolute left-1/2 size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-brand ring-2 ring-background-full sm:size-2.5"
-                        style={{ bottom: `${y(summary.average)}%` }}
-                      />
-                    </>
+                  {summary && active === index && (
+                    <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-accent-200" />
+                  )}
+                  {summary && (active === index || isAlone(index)) && (
+                    <div
+                      className="absolute left-1/2 size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-brand ring-2 ring-background-full"
+                      style={{ bottom: `${y(summary.average)}%` }}
+                    />
                   )}
                 </div>
               ))}
@@ -112,7 +133,7 @@ export function MonthChart({
                 }
               >
                 <p className="whitespace-nowrap text-body-semibold text-text-primary">
-                  {shown.summary.average} mg/dl average
+                  {shown.summary.average.toFixed(1)} mg/dl average
                 </p>
                 <p className="whitespace-nowrap text-caption-1-regular text-text-secondary">
                   {formatDate(shown.date, { day: "numeric", month: "short" })} ·{" "}
@@ -124,7 +145,7 @@ export function MonthChart({
           <div className="mt-2 flex h-4 text-caption-1-regular text-text-secondary tabular-nums">
             {days.map(({ date }, index) => (
               <span key={date} className="relative flex-1">
-                {(index === 0 || (index + 1) % 5 === 0) && (
+                {(count <= 10 || index === 0 || (index + 1) % 5 === 0) && (
                   <span className="absolute left-1/2 -translate-x-1/2">{index + 1}</span>
                 )}
               </span>

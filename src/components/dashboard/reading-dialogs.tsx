@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Reading } from "@/lib/readings";
+import { parseReportChoice, reportHref, reportRange } from "@/lib/reports";
 import { DeleteDialog, ReadingModal, type Draft } from "./reading-modal";
 
 type ReadingDialogs = {
@@ -52,12 +53,12 @@ export function ReadingDialogsProvider({ children }: { children: ReactNode }) {
   /** If the reading isn't on the page being viewed, go to where it is. */
   function showSaved(date: string, today: string) {
     const { pathname, search } = window.location;
-    const month = date.slice(0, 7);
-    const shown =
+    const params = Object.fromEntries(new URLSearchParams(search));
+    const { from, to } =
       pathname === "/dashboard"
-        ? date === today
-        : month === (new URLSearchParams(search).get("month") ?? today.slice(0, 7));
-    if (!shown) router.push(`/dashboard/reports?month=${month}`);
+        ? { from: today, to: today }
+        : reportRange(parseReportChoice(params, today));
+    if (date < from || date > to) router.push(reportHref({ type: "daily", date }));
   }
 
   return (

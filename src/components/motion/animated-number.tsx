@@ -7,7 +7,13 @@ import { useEffect, useRef } from "react";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
-export function AnimatedNumber({ value }: { value: number }) {
+export function AnimatedNumber({
+  value,
+  decimals = 0,
+}: {
+  value: number;
+  decimals?: number;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const from = useRef(0);
   const reduce = useReducedMotion();
@@ -19,21 +25,21 @@ export function AnimatedNumber({ value }: { value: number }) {
       duration: reduce ? 0 : 0.7,
       ease: EASE_OUT,
       onUpdate: (frame) => {
-        node.textContent = String(Math.round(frame));
+        node.textContent = frame.toFixed(decimals);
       },
     });
     from.current = value;
     return () => {
       controls.stop();
-      node.textContent = String(value);
+      node.textContent = value.toFixed(decimals);
     };
-  }, [value, reduce]);
+  }, [value, decimals, reduce]);
 
   return (
     <span className="tabular-nums">
-      <span className="sr-only">{value}</span>
+      <span className="sr-only">{value.toFixed(decimals)}</span>
       <span ref={ref} aria-hidden>
-        {value}
+        {value.toFixed(decimals)}
       </span>
     </span>
   );

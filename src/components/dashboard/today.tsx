@@ -32,7 +32,7 @@ export function Today({
 
   return (
     // Leaves room to scroll the last card clear of the fixed arc.
-    <div className="pb-48">
+    <div className="pb-40">
       <section
         aria-label="Today"
         className="flex items-center justify-between gap-4 rounded-3xl bg-brand p-5 text-text-white sm:p-6"
@@ -50,7 +50,10 @@ export function Today({
           <dd className="mt-1 text-title-2-semibold text-text-primary">
             {readings.length ? (
               <>
-                <AnimatedNumber value={average(readings.map(({ value }) => value))} />{" "}
+                <AnimatedNumber
+                  value={average(readings.map(({ value }) => value))}
+                  decimals={1}
+                />{" "}
                 <span className="text-caption-1-regular text-text-secondary">mg/dl</span>
               </>
             ) : (
