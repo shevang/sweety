@@ -28,3 +28,11 @@ CREATE TABLE IF NOT EXISTS readings (
   updated_at   timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, reading_date, slot)
 );
+
+-- A row means the reminder is on. Times are in the user's own time zone.
+CREATE TABLE IF NOT EXISTS reminders (
+  user_id   uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  slot      text NOT NULL CHECK (slot IN ('fasting', 'breakfast', 'lunch', 'dinner')),
+  remind_at time NOT NULL,
+  PRIMARY KEY (user_id, slot)
+);

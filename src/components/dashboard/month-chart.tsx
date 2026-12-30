@@ -43,7 +43,7 @@ export function MonthChart({
   return (
     <figure>
       <figcaption>
-        <h3 className="text-headline-medium text-text-primary">Daily average</h3>
+        <h2 className="text-headline-medium text-text-primary">Daily average</h2>
         <p className="mt-1 text-body-regular text-text-secondary">
           Dot: the day&apos;s average. Bar: lowest to highest. In mg/dl.
         </p>

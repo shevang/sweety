@@ -12,6 +12,7 @@ import {
   type ReadingErrors,
   type ReadingInput,
 } from "@/lib/readings";
+import { parseReminders, type Reminder } from "@/lib/reminders";
 import { getUser } from "@/lib/session";
 import { getToday } from "@/lib/today";
 
@@ -87,6 +88,40 @@ export async function deleteReading(id: string): Promise<string | null> {
     ]);
   } catch (error) {
     console.error("Deleting a reading failed:", error);
+    return UNAVAILABLE;
+  }
+
+  refresh();
+  return null;
+}
+
+/** Replaces all reminders: the ones listed are on, the rest are off. */
+export async function saveReminders(input: Reminder[]): Promise<string | null> {
+  const user = await requireUser();
+  const reminders = parseReminders(input);
+  if (!reminders) return "Please check the reminder times.";
+
+  try {
+    const client = await db().connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("DELETE FROM reminders WHERE user_id = $1", [user.id]);
+      for (const { slot, time } of reminders) {
+        await client.query(
+          `INSERT INTO reminders (user_id, slot, remind_at) VALUES ($1, $2, $3)
+           ON CONFLICT (user_id, slot) DO UPDATE SET remind_at = excluded.remind_at`,
+          [user.id, slot, time],
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error("Saving reminders failed:", error);
     return UNAVAILABLE;
   }
 

@@ -5,6 +5,7 @@ import { useTemplateCopy } from "@/components/foundations/template-copy/template
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { Calendar, Dialog, Popover, useLocale } from "react-aria-components";
+import type { PopoverProps } from "react-aria-components";
 import type { CalendarDate } from "@internationalized/date";
 import { RiCalendarLine } from "@remixicon/react";
 import { AnimatePresence, motion } from "motion/react";
@@ -53,6 +54,11 @@ export interface DatePickerProps {
   maxValue?: CalendarDate;
   isDisabled?: boolean;
   className?: string;
+  /** Sweety addition: where the calendar opens, and its gap from the trigger. */
+  placement?: PopoverProps["placement"];
+  offset?: number;
+  /** Sweety addition: shown when a typed date is past minValue or maxValue. */
+  outOfRangeMessage?: string;
   "aria-label"?: string;
   /** Anchor the popover to an external element instead of DatePicker's own
    *  trigger button (which is hidden when this is provided). Pair with
@@ -70,6 +76,9 @@ export function DatePicker({
   maxValue,
   isDisabled,
   className,
+  placement = "bottom end",
+  offset = 4,
+  outOfRangeMessage,
   "aria-label": ariaLabel = "Date",
   triggerRef: externalTriggerRef,
   isOpen: controlledIsOpen,
@@ -150,13 +159,16 @@ export function DatePicker({
         triggerRef={triggerRef}
         isOpen={isOpen}
         onOpenChange={openChange}
-        offset={4}
-        placement="bottom end"
+        offset={offset}
+        placement={placement}
         isNonModal
-        className={popoverClassName}
+        // Sweety addition: in a short window the month scrolls and the buttons
+        // stay inside the panel, instead of spilling out of it.
+        className={cx(popoverClassName, "flex flex-col")}
       >
-        <Dialog aria-label={ariaLabel} className="outline-none">
+        <Dialog aria-label={ariaLabel} className="flex min-h-0 flex-col outline-none">
           <Calendar
+            className="flex min-h-0 flex-col"
             key={openKey}
             aria-label={ariaLabel}
             value={pendingValue}
@@ -164,9 +176,16 @@ export function DatePicker({
             minValue={minValue}
             maxValue={maxValue}
           >
-            <div className="flex flex-col pt-2 pe-2 pb-3 ps-2">
-              <MonthPanel offset={0} showPrev showNext />
-              <div className="flex items-center justify-between pt-3 pe-4 ps-4">
+            <div className="flex min-h-0 flex-col pt-2 pe-2 pb-3 ps-2">
+              <div className="min-h-0 overflow-y-auto rounded-2xl">
+                <MonthPanel offset={0} showPrev showNext />
+              </div>
+              {outOfRange && outOfRangeMessage && (
+                <p role="alert" className="shrink-0 px-4 pt-3 text-caption-1-medium text-text-error-primary">
+                  {outOfRangeMessage}
+                </p>
+              )}
+              <div className="flex shrink-0 items-center justify-between pt-3 pe-4 ps-4">
                 <div>
                   <AnimatePresence>
                     {pendingValue && (
