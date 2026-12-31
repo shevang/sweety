@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { login, signup } from "@/app/actions";
+import type { Role } from "@/lib/people";
 
 const copy = {
   login: {
@@ -59,6 +60,51 @@ function Field({
   );
 }
 
+const ROLES: { id: Role; label: string }[] = [
+  { id: "patient", label: "Patient" },
+  { id: "doctor", label: "Doctor" },
+];
+
+function RoleChoice({
+  role,
+  submitted = "patient",
+  onChange,
+}: {
+  role: Role;
+  /** React resets the form after each attempt, back to this choice. */
+  submitted?: Role;
+  onChange: (role: Role) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="block text-sm font-medium leading-5">I am a</legend>
+      <div className="mt-[5px] grid grid-cols-2 gap-2">
+        {ROLES.map(({ id, label }) => (
+          <label
+            key={id}
+            className="relative flex h-[39px] cursor-pointer items-center justify-center rounded-md border border-line text-[15px] text-ink shadow-xs has-checked:border-brand has-checked:bg-accent-50 has-checked:font-medium has-focus-visible:ring-3 has-focus-visible:ring-brand/20"
+          >
+            <input
+              type="radio"
+              name="role"
+              value={id}
+              defaultChecked={submitted === id}
+              onChange={() => onChange(id)}
+              className="sr-only"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      {role === "doctor" && (
+        <p className="mt-1.5 text-sm leading-5 text-muted">
+          You&apos;ll see a patient&apos;s reports once they add you by email.
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 export function AuthForm({
   mode,
   children,
@@ -70,6 +116,7 @@ export function AuthForm({
     copy[mode];
   const [state, formAction, pending] = useActionState(action, null);
   const [notice, setNotice] = useState("");
+  const [role, setRole] = useState<Role>("patient");
   const isLogin = mode === "login";
 
   return (
@@ -81,6 +128,9 @@ export function AuthForm({
       {children}
 
       <form action={formAction} className="mt-[26px] space-y-5">
+        {!isLogin && (
+          <RoleChoice role={role} submitted={state?.role} onChange={setRole} />
+        )}
         {!isLogin && (
           <Field
             label="Full name"

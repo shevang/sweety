@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingReadings } from "@/components/dashboard/loading-readings";
 import { Reports } from "@/components/dashboard/reports";
-import { getReadingsBetween } from "@/lib/queries";
+import { getReportReadings } from "@/lib/report-cache";
 import { parseReportChoice, reportRange } from "@/lib/reports";
 import { getUser } from "@/lib/session";
 import { getToday } from "@/lib/today";
@@ -25,16 +25,17 @@ async function ReportContent({
 }: Pick<PageProps<"/dashboard/reports">, "searchParams">) {
   const user = await getUser();
   if (!user) redirect("/login");
+  if (user.role !== "patient") redirect("/dashboard");
 
   const today = await getToday();
   const choice = parseReportChoice(await searchParams, today);
-  const { from, to } = reportRange(choice);
+  const { from, to } = reportRange(choice, today);
 
   return (
     <Reports
       today={today}
       choice={choice}
-      readings={await getReadingsBetween(user.id, from, to)}
+      readings={await getReportReadings(user.id, from, to)}
     />
   );
 }

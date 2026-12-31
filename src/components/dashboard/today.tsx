@@ -10,7 +10,7 @@ import { ArcNav } from "./arc-nav";
 import { useReadingDialogs } from "./reading-dialogs";
 import { ReminderModal } from "./reminder-modal";
 
-const quietIconButton = "border-transparent text-text-secondary shadow-none";
+const quietIconButton = "border-transparent text-text-secondary shadow-none hover:text-brand";
 
 export function Today({
   name,
@@ -63,24 +63,26 @@ export function Today({
         </dl>
       </section>
 
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+      <h2 className="mt-6 text-body-semibold text-text-primary">Today&apos;s readings</h2>
+      {/* Side by side, or a list where four across would be too tight. */}
+      <ul className="mt-2 divide-y divide-separator-border rounded-2xl border border-border-button-default md:grid md:grid-cols-4 md:divide-x md:divide-y-0">
         {SLOTS.map(({ id, label }) => {
           const reading = readings.find(({ slot }) => slot === id);
           return (
             <li
               key={id}
-              className="relative flex min-h-16 items-center gap-2 rounded-3xl border border-border-button-default px-4 py-3 sm:min-h-34 sm:flex-col sm:items-stretch sm:justify-between sm:p-4"
+              className="flex h-10 items-center gap-1 ps-3 pe-1 md:h-auto md:flex-wrap md:gap-y-0 md:py-2 md:ps-4 md:pe-2"
             >
-              <h2 className="flex-1 text-body-medium text-text-secondary sm:flex-none sm:leading-8">
+              <h3 className="flex-1 text-body-regular text-text-secondary md:flex-none md:basis-full">
                 {label}
-              </h2>
+              </h3>
               {reading ? (
                 <>
-                  <p className="text-title-2-semibold text-text-primary sm:text-title-1-semibold">
+                  <p className="text-body-semibold text-text-primary md:flex-1">
                     <AnimatedNumber value={reading.value} />{" "}
-                    <span className="text-body-regular text-text-secondary">mg/dl</span>
+                    <span className="text-caption-1-regular text-text-secondary">mg/dl</span>
                   </p>
-                  <div className="flex sm:absolute sm:end-4 sm:top-4">
+                  <div className="flex">
                     <Button
                       iconOnly
                       size="small"
@@ -102,14 +104,20 @@ export function Today({
                   </div>
                 </>
               ) : (
-                <Button
-                  variant="ghost"
-                  leadingIcon={RiAddLine}
-                  aria-label={`Add ${label} reading`}
-                  onClick={() => openForm({ date: today, slot: id }, today)}
-                >
-                  Add
-                </Button>
+                <>
+                  <p className="hidden flex-1 text-caption-1-regular text-text-tertiary md:block">
+                    Not recorded
+                  </p>
+                  <Button
+                    iconOnly
+                    size="small"
+                    variant="secondary"
+                    className="border-transparent text-brand shadow-none"
+                    leadingIcon={RiAddLine}
+                    aria-label={`Add ${label} reading`}
+                    onClick={() => openForm({ date: today, slot: id }, today)}
+                  />
+                </>
               )}
             </li>
           );

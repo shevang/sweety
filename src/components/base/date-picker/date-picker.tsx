@@ -17,6 +17,7 @@ import {
   popoverClassName,
   triggerButtonClassName,
 } from "@/components/base/date-picker/shared";
+import { YearMonthPanel } from "@/components/base/date-picker/year-month-panel";
 import { cx } from "@/utils/cx";
 import { useDismissOnOutsidePress } from "@/utils/use-dismiss-on-outside-press";
 
@@ -59,6 +60,10 @@ export interface DatePickerProps {
   offset?: number;
   /** Sweety addition: shown when a typed date is past minValue or maxValue. */
   outOfRangeMessage?: string;
+  /** Sweety addition: lets the year and month be chosen first, for dates that
+   *  can be decades away. Needs minValue and maxValue. */
+  chooseYear?: boolean;
+  isInvalid?: boolean;
   "aria-label"?: string;
   /** Anchor the popover to an external element instead of DatePicker's own
    *  trigger button (which is hidden when this is provided). Pair with
@@ -79,6 +84,8 @@ export function DatePicker({
   placement = "bottom end",
   offset = 4,
   outOfRangeMessage,
+  chooseYear,
+  isInvalid,
   "aria-label": ariaLabel = "Date",
   triggerRef: externalTriggerRef,
   isOpen: controlledIsOpen,
@@ -146,7 +153,11 @@ export function DatePicker({
           type="button"
           disabled={isDisabled}
           onClick={() => openChange(!isOpen)}
-          className={cx(triggerButtonClassName, className)}
+          className={cx(
+            triggerButtonClassName,
+            isInvalid && "border-border-error-default hover:border-border-error-default",
+            className,
+          )}
         >
           <RiCalendarLine className="size-5 shrink-0 text-foreground-icon-primary" aria-hidden />
           <span className="flex items-center justify-center whitespace-nowrap px-1 text-body-medium text-text-primary">
@@ -178,7 +189,11 @@ export function DatePicker({
           >
             <div className="flex min-h-0 flex-col pt-2 pe-2 pb-3 ps-2">
               <div className="min-h-0 overflow-y-auto rounded-2xl">
-                <MonthPanel offset={0} showPrev showNext />
+                {chooseYear && minValue && maxValue ? (
+                  <YearMonthPanel min={minValue} max={maxValue} startWithYears={!committedValue} />
+                ) : (
+                  <MonthPanel offset={0} showPrev showNext />
+                )}
               </div>
               {outOfRange && outOfRangeMessage && (
                 <p role="alert" className="shrink-0 px-4 pt-3 text-caption-1-medium text-text-error-primary">

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { average, formatDate, type Reading } from "@/lib/readings";
 import { cx } from "@/utils/cx";
 
-/** A line of each day's average, for days in one month. The table has every value. */
+const DAY = 24 * 60 * 60 * 1000;
+
+/** A line of each day's average. The table has every value. */
 export function MonthChart({
   from,
   to,
@@ -16,10 +18,18 @@ export function MonthChart({
 }) {
   const [active, setActive] = useState<number | null>(null);
 
-  const count = Number(to.slice(8));
+  const oneMonth = from.slice(0, 7) === to.slice(0, 7);
+  const byDate = new Map<string, Reading[]>();
+  for (const reading of readings) {
+    byDate.set(reading.date, [...(byDate.get(reading.date) ?? []), reading]);
+  }
+  // A longer report can begin well before the first reading. Leave that part out.
+  const start = oneMonth ? from : [...byDate.keys()].sort()[0];
+  const year = start.slice(0, 4) === to.slice(0, 4) ? undefined : "2-digit";
+  const count = (Date.parse(to) - Date.parse(start)) / DAY + 1;
   const days = Array.from({ length: count }, (_, index) => {
-    const date = `${from.slice(0, 7)}-${String(index + 1).padStart(2, "0")}`;
-    const taken = readings.filter((reading) => reading.date === date);
+    const date = new Date(Date.parse(start) + index * DAY).toISOString().slice(0, 10);
+    const taken = byDate.get(date) ?? [];
     if (!taken.length) return { date, summary: null };
     const dayValues = taken.map(({ value }) => value);
     return {
@@ -52,6 +62,17 @@ export function MonthChart({
   // A day with no neighbours has no line to sit on, so it always gets a dot.
   const isAlone = (index: number) =>
     !days[index - 1]?.summary && !days[index + 1]?.summary;
+
+  // Day numbers within a month; about five dates across anything longer.
+  const labelEvery = Math.ceil(count / 5);
+  const labelFor = (date: string, index: number) => {
+    if (oneMonth) {
+      return count <= 10 || index === 0 || (index + 1) % 5 === 0 ? index + 1 : null;
+    }
+    return index % labelEvery === Math.floor(labelEvery / 2)
+      ? formatDate(date, { day: "numeric", month: "short", year })
+      : null;
+  };
 
   const shown = active === null ? null : days[active];
 
@@ -136,7 +157,7 @@ export function MonthChart({
                   {shown.summary.average.toFixed(1)} mg/dl average
                 </p>
                 <p className="whitespace-nowrap text-caption-1-regular text-text-secondary">
-                  {formatDate(shown.date, { day: "numeric", month: "short" })} ·{" "}
+                  {formatDate(shown.date, { day: "numeric", month: "short", year })} ·{" "}
                   {shown.summary.low} to {shown.summary.high} · {shown.summary.count} of 4
                 </p>
               </div>
@@ -145,9 +166,15 @@ export function MonthChart({
           <div className="mt-2 flex h-4 text-caption-1-regular text-text-secondary tabular-nums">
             {days.map(({ date }, index) => (
               <span key={date} className="relative flex-1">
-                {(count <= 10 || index === 0 || (index + 1) % 5 === 0) && (
-                  <span className="absolute left-1/2 -translate-x-1/2">{index + 1}</span>
-                )}
+                <span
+                  className={cx(
+                    "absolute left-1/2 -translate-x-1/2 whitespace-nowrap",
+                    // Phones only have room for every other date.
+                    !oneMonth && Math.floor(index / labelEvery) % 2 === 1 && "max-sm:hidden",
+                  )}
+                >
+                  {labelFor(date, index)}
+                </span>
               </span>
             ))}
           </div>

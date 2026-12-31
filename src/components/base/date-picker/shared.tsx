@@ -14,6 +14,7 @@ import {
 } from "react-aria-components";
 import type { CalendarCellRenderProps } from "react-aria-components";
 import { CalendarDate, endOfWeek, getLocalTimeZone, isSameDay, startOfWeek } from "@internationalized/date";
+import { RiArrowDownSLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 
 /**
@@ -169,6 +170,20 @@ export function DayCell(props: CalendarCellRenderProps & { isRange: boolean; sho
   );
 }
 
+/** Sweety addition: a panel title that opens a wider choice (month, then year). */
+export function TitleButton({ onPress, children }: { onPress: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onPress}
+      className="-my-1 inline-flex cursor-pointer items-center rounded-md py-1 ps-2 pe-1 text-body-medium text-text-primary tabular-nums outline-none transition-colors hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+    >
+      {children}
+      <RiArrowDownSLine className="size-4 text-foreground-icon-secondary" aria-hidden />
+    </button>
+  );
+}
+
 export function MonthPanel({
   offset,
   showPrev,
@@ -177,6 +192,7 @@ export function MonthPanel({
   hideHeader = false,
   showToday = false,
   fullWidth = false,
+  onTitlePress,
 }: {
   offset: number;
   showPrev?: boolean;
@@ -196,6 +212,8 @@ export function MonthPanel({
    *  the day cells grow to 36px, and the range band runs unbroken across
    *  each week. Off, the panel keeps its fixed 326px. */
   fullWidth?: boolean;
+  /** Sweety addition: makes the title a button. */
+  onTitlePress?: () => void;
 }) {
   const { locale } = useLocale();
   // Works inside either a RangeCalendar (DateRangePicker) or a plain Calendar
@@ -238,7 +256,11 @@ export function MonthPanel({
             ) : (
               <span className="size-4" aria-hidden />
             )}
-            <span className="flex-1 text-center text-body-medium text-text-primary">{title}</span>
+            {onTitlePress ? (
+              <TitleButton onPress={onTitlePress}>{title}</TitleButton>
+            ) : (
+              <span className="flex-1 text-center text-body-medium text-text-primary">{title}</span>
+            )}
             {showNext ? (
               <RACButton
                 slot="next"

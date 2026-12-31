@@ -1,12 +1,7 @@
 "use client";
 
 import { parseDate } from "@internationalized/date";
-import {
-  useState,
-  useSyncExternalStore,
-  useTransition,
-  type FormEvent,
-} from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { deleteReading, saveReading } from "@/app/dashboard/actions";
 import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
@@ -29,24 +24,13 @@ import {
   type ReadingErrors,
   type SlotId,
 } from "@/lib/readings";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 /** A reading to edit, or the date and slot to start a new one with. */
 export type Draft = { id?: string; date: string; slot: SlotId; value?: number };
 
 // Wide enough for the calendar to sit next to the form.
 const WIDE = "(min-width: 1160px)";
-
-function useIsWide() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(WIDE);
-      query.addEventListener("change", onChange);
-      return () => query.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(WIDE).matches,
-    () => true,
-  );
-}
 
 function ErrorText({ id, children }: { id?: string; children?: string }) {
   if (!children) return null;
@@ -77,7 +61,7 @@ export function ReadingModal({
   const [value, setValue] = useState(draft.value?.toString() ?? "");
   const [errors, setErrors] = useState<ReadingErrors>({});
   const [pending, startTransition] = useTransition();
-  const isWide = useIsWide();
+  const isWide = useMediaQuery(WIDE);
   const { id } = draft;
 
   function submit(event: FormEvent) {

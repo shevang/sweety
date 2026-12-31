@@ -3,13 +3,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions";
 import logo from "@/assets/logo-orange.png";
-import { Button } from "@/components/base/buttons/button";
+import { Button, buttonStyles } from "@/components/base/buttons/button";
 import { ReadingDialogsProvider } from "@/components/dashboard/reading-dialogs";
 import { ReminderAlerts } from "@/components/dashboard/reminder-alerts";
 import { TimeZoneSync } from "@/components/dashboard/time-zone-sync";
 import { getReadingsOn, getReminders } from "@/lib/queries";
 import { getUser } from "@/lib/session";
 import { getToday } from "@/lib/today";
+import { cx } from "@/utils/cx";
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
@@ -22,11 +23,16 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           >
             <Image src={logo} alt="Sweety" loading="eager" className="h-9 w-auto" />
           </Link>
-          <form action={logout}>
-            <Button type="submit" variant="secondary">
-              Sign out
-            </Button>
-          </form>
+          <div className="flex items-center gap-2">
+            <Suspense fallback={null}>
+              <DoctorsLink />
+            </Suspense>
+            <form action={logout}>
+              <Button type="submit" variant="secondary">
+                Sign out
+              </Button>
+            </form>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
@@ -40,9 +46,21 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
   );
 }
 
+async function DoctorsLink() {
+  const user = await getUser();
+  if (user?.role !== "patient") return null;
+  const { base, size, variant, label } = buttonStyles;
+  return (
+    <Link href="/dashboard/doctors" className={cx(base, size.medium, variant.secondary)}>
+      <span className={label.medium}>My doctors</span>
+    </Link>
+  );
+}
+
 async function Reminders() {
   const user = await getUser();
-  if (!user) return null; // The page itself redirects to sign in.
+  // Signed out: the page itself redirects to sign in. Doctors have no readings.
+  if (user?.role !== "patient") return null;
   const today = await getToday();
   const [readings, reminders] = await Promise.all([
     getReadingsOn(user.id, today),

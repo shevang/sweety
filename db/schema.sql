@@ -36,3 +36,33 @@ CREATE TABLE IF NOT EXISTS reminders (
   remind_at time NOT NULL,
   PRIMARY KEY (user_id, slot)
 );
+
+-- Who had fewer than four readings on a day. Written daily by scripts/worker.mjs.
+CREATE TABLE IF NOT EXISTS reminder_log (
+  user_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  log_date   date NOT NULL,
+  readings   integer NOT NULL CHECK (readings BETWEEN 0 AND 3),
+  missing    integer NOT NULL GENERATED ALWAYS AS (4 - readings) STORED,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, log_date)
+);
+
+-- Doctors, added later: every account that already exists is a patient.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'patient'
+  CHECK (role IN ('patient', 'doctor'));
+-- Asked for on sign-up. Older accounts and doctors may not have one.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS date_of_birth date;
+-- Shown as SW-1001, to tell apart patients with the same name.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS patient_number integer
+  GENERATED ALWAYS AS IDENTITY (START WITH 1001) UNIQUE;
+
+-- A row lets that doctor view that patient's reports. Only the patient adds it.
+CREATE TABLE IF NOT EXISTS doctor_patients (
+  patient_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  doctor_id  uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (patient_id, doctor_id),
+  CHECK (patient_id <> doctor_id)
+);
+
+CREATE INDEX IF NOT EXISTS doctor_patients_doctor_id_idx ON doctor_patients (doctor_id);

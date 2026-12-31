@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import {
   duplicateError,
@@ -12,26 +11,21 @@ import {
   type ReadingErrors,
   type ReadingInput,
 } from "@/lib/readings";
+import { clearReports } from "@/lib/report-cache";
 import { parseReminders, type Reminder } from "@/lib/reminders";
-import { getUser } from "@/lib/session";
+import { requirePatient } from "@/lib/session";
 import { getToday } from "@/lib/today";
+import { isUuid } from "@/lib/uuid";
 
 const UNAVAILABLE = "Something went wrong. Please try again in a moment.";
 const MISSING = "This reading no longer exists.";
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-async function requireUser() {
-  const user = await getUser();
-  if (!user) redirect("/login");
-  return user;
-}
 
 /** Adds a reading, or changes the one with `id`. Returns null when saved. */
 export async function saveReading(
   input: ReadingInput,
   id?: string,
 ): Promise<ReadingErrors | null> {
-  const user = await requireUser();
+  const user = await requirePatient();
 
   // Server Actions can be called with anything, whatever the types say.
   const date = String(input?.date ?? "");
@@ -39,7 +33,7 @@ export async function saveReading(
   const value = String(input?.value ?? "");
   const errors = validateReading({ date, slot, value }, await getToday());
   if (Object.keys(errors).length || !isSlot(slot)) return errors;
-  if (id !== undefined && !UUID.test(String(id))) return { form: MISSING };
+  if (id !== undefined && !isUuid(id)) return { form: MISSING };
 
   try {
     const { rows: others } = await db().query<{ slot: string }>(
@@ -72,14 +66,15 @@ export async function saveReading(
     return { form: UNAVAILABLE };
   }
 
+  await clearReports(user.id);
   refresh();
   return null;
 }
 
 /** Returns an error message, or null when the reading is gone. */
 export async function deleteReading(id: string): Promise<string | null> {
-  const user = await requireUser();
-  if (!UUID.test(String(id))) return MISSING;
+  const user = await requirePatient();
+  if (!isUuid(id)) return MISSING;
 
   try {
     await db().query("DELETE FROM readings WHERE id = $1 AND user_id = $2", [
@@ -91,13 +86,14 @@ export async function deleteReading(id: string): Promise<string | null> {
     return UNAVAILABLE;
   }
 
+  await clearReports(user.id);
   refresh();
   return null;
 }
 
 /** Replaces all reminders: the ones listed are on, the rest are off. */
 export async function saveReminders(input: Reminder[]): Promise<string | null> {
-  const user = await requireUser();
+  const user = await requirePatient();
   const reminders = parseReminders(input);
   if (!reminders) return "Please check the reminder times.";
 

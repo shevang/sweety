@@ -3,6 +3,7 @@
 import bcrypt from "bcrypt";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import type { Role } from "@/lib/people";
 import { createSession, deleteSession } from "@/lib/session";
 
 const BCRYPT_COST = 12;
@@ -11,7 +12,12 @@ const DUMMY_HASH = bcrypt.hashSync("no-such-user", BCRYPT_COST);
 
 const UNAVAILABLE = "Something went wrong. Please try again in a moment.";
 
-export type AuthState = { error: string; name?: string; email?: string } | null;
+export type AuthState = {
+  error: string;
+  name?: string;
+  email?: string;
+  role?: Role;
+} | null;
 
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -25,7 +31,8 @@ export async function signup(
   const name = text(formData, "name").trim();
   const email = text(formData, "email").trim().toLowerCase();
   const password = text(formData, "password");
-  const fail = (error: string) => ({ error, name, email });
+  const role: Role = text(formData, "role") === "doctor" ? "doctor" : "patient";
+  const fail = (error: string) => ({ error, name, email, role });
 
   if (!name || name.length > 100) {
     return fail("Enter your name (up to 100 characters).");
@@ -44,9 +51,10 @@ export async function signup(
   try {
     const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
     const { rowCount } = await db().query(
-      `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)
+      `INSERT INTO users (name, email, password_hash, role)
+       VALUES ($1, $2, $3, $4)
        ON CONFLICT (email) DO NOTHING`,
-      [name, email, passwordHash],
+      [name, email, passwordHash, role],
     );
     if (!rowCount) return fail("An account with this email already exists.");
   } catch (error) {

@@ -57,7 +57,7 @@ export function ReadingDialogsProvider({ children }: { children: ReactNode }) {
     const { from, to } =
       pathname === "/dashboard"
         ? { from: today, to: today }
-        : reportRange(parseReportChoice(params, today));
+        : reportRange(parseReportChoice(params, today), today);
     if (date < from || date > to) router.push(reportHref({ type: "daily", date }));
   }
 

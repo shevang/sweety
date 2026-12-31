@@ -9,8 +9,8 @@ import {
   RiPencilLine,
 } from "@remixicon/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useOptimistic, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
 import {
@@ -23,9 +23,12 @@ import {
 } from "@/components/base/table/table";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { formatAge, formatPatientNumber, type Patient } from "@/lib/people";
 import { average, formatDate, slotLabel, SLOTS, type Reading } from "@/lib/readings";
 import {
+  EARLIEST,
   formatRange,
+  moveToMonth,
   reportHref,
   reportRange,
   REPORTS,
@@ -35,21 +38,26 @@ import {
 } from "@/lib/reports";
 import { cx } from "@/utils/cx";
 import { MonthChart } from "./month-chart";
+import { MonthPicker } from "./month-picker";
+import { Pager } from "./pager";
 import { useReadingDialogs } from "./reading-dialogs";
 import type { Draft } from "./reading-modal";
 
 const cellButton =
   "-ms-2 inline-flex h-8 min-w-12 cursor-pointer items-center rounded-lg px-2 tabular-nums outline-none transition-colors hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-border-focus-ring";
-const quietIconButton = "border-transparent text-text-secondary shadow-none";
+const quietIconButton = "border-transparent text-text-secondary shadow-none hover:text-brand";
 
+/** With `patient`, their doctor is looking: the report can't be changed. */
 export function Reports({
   today,
   choice,
   readings,
+  patient,
 }: {
   today: string;
   choice: ReportChoice;
   readings: Reading[];
+  patient?: Patient;
 }) {
   const router = useRouter();
   const { openForm } = useReadingDialogs();
@@ -60,15 +68,17 @@ export function Reports({
   function show(next: ReportChoice) {
     startLoading(() => {
       setPicked(next);
-      router.push(reportHref(next), { scroll: false });
+      router.push(reportHref(next, patient && `/dashboard/patients/${patient.id}`), {
+        scroll: false,
+      });
     });
   }
 
   const step = picked.type === "daily" ? "day" : "month";
   const isLatest =
     step === "day" ? picked.date >= today : picked.date.slice(0, 7) >= today.slice(0, 7);
-  const range = reportRange(choice);
-  const openDraft = (draft: Draft) => openForm(draft, today);
+  const range = reportRange(choice, today);
+  const openDraft = patient ? undefined : (draft: Draft) => openForm(draft, today);
 
   return (
     <>
@@ -77,8 +87,18 @@ export function Reports({
         className="-ms-1 inline-flex items-center rounded-md text-body-medium text-accent-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
       >
         <RiArrowLeftSLine className="size-5" aria-hidden />
-        Back to today
+        {patient ? "Back to my patients" : "Back to today"}
       </Link>
+      {patient && (
+        <section aria-label="Patient" className="mt-4 rounded-3xl bg-accent-50 p-4 sm:px-6">
+          <p className="text-title-3-semibold break-words text-text-primary">{patient.name}</p>
+          <p className="mt-1 flex flex-wrap gap-x-4 text-body-regular text-text-primary">
+            <span>{formatAge(patient.dateOfBirth, today)}</span>
+            <span>Patient ID {formatPatientNumber(patient.patientNumber)}</span>
+            <bdi className="min-w-0 break-words">{patient.email}</bdi>
+          </p>
+        </section>
+      )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title-2-semibold text-text-primary">Reports</h1>
         <div role="group" aria-label="Report date" className="flex items-center gap-1">
@@ -89,13 +109,25 @@ export function Reports({
             aria-label={`Previous ${step}`}
             onClick={() => show({ ...picked, date: shiftReportDate(picked, -1, today) })}
           />
-          <DatePicker
-            aria-label="Report date"
-            maxValue={parseDate(today)}
-            outOfRangeMessage="Date cannot be in the future."
-            value={parseDate(picked.date)}
-            onChange={(date) => date && show({ ...picked, date: date.toString() })}
-          />
+          {picked.type === "monthly" ? (
+            <MonthPicker
+              aria-label="Report month"
+              value={picked.date.slice(0, 7)}
+              min={EARLIEST.slice(0, 7)}
+              max={today.slice(0, 7)}
+              onChange={(month) =>
+                show({ ...picked, date: moveToMonth(picked.date, month, today) })
+              }
+            />
+          ) : (
+            <DatePicker
+              aria-label="Report date"
+              maxValue={parseDate(today)}
+              outOfRangeMessage="Date cannot be in the future."
+              value={parseDate(picked.date)}
+              onChange={(date) => date && show({ ...picked, date: date.toString() })}
+            />
+          )}
           <Button
             iconOnly
             variant="secondary"
@@ -139,7 +171,11 @@ export function Reports({
                   <div className="rounded-3xl border border-border-button-default p-4 sm:p-6">
                     <MonthChart {...range} readings={readings} />
                   </div>
-                  <AllReadings readings={readings} onOpen={openDraft} />
+                  <AllReadings
+                    key={formatRange(range)} // Another report starts from its own page.
+                    readings={readings}
+                    onOpen={openDraft}
+                  />
                 </>
               )}
             </>
@@ -148,16 +184,22 @@ export function Reports({
               <div>
                 <p className="text-headline-medium text-text-primary">No readings yet</p>
                 <p className="mt-1 text-body-regular text-text-secondary">
-                  Nothing was recorded for {formatRange(range)}. Add a reading and your
-                  report will appear here.
+                  Nothing was recorded for {formatRange(range)}.
+                  {openDraft && " Add a reading and your report will appear here."}
                 </p>
               </div>
-              <Button
-                leadingIcon={RiAddLine}
-                onClick={() => openDraft({ date: range.to, slot: SLOTS[0].id })}
-              >
-                Add reading
-              </Button>
+              {openDraft && (
+                <Button
+                  leadingIcon={RiAddLine}
+                  onClick={() => openDraft({
+                      // This month's report ends on a day still to come.
+                      date: range.to < today ? range.to : today,
+                      slot: SLOTS[0].id,
+                    })}
+                >
+                  Add reading
+                </Button>
+              )}
             </div>
           )}
         </TabPanel>
@@ -190,7 +232,7 @@ function Stats({ readings }: { readings: Reading[] }) {
   );
 }
 
-/** The daily report's list: each reading with its slot. */
+/** The daily report's list: each reading with its slot. Without `onOpen`, view only. */
 function DayReadings({
   date,
   readings,
@@ -198,7 +240,7 @@ function DayReadings({
 }: {
   date: string;
   readings: Reading[];
-  onOpen: (draft: Draft) => void;
+  onOpen?: (draft: Draft) => void;
 }) {
   const { openDelete } = useReadingDialogs();
   const nextSlot = SLOTS.find(({ id }) => !readings.some(({ slot }) => slot === id));
@@ -207,7 +249,7 @@ function DayReadings({
     <div className="rounded-3xl border border-border-button-default">
       <div className="flex min-h-17 items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <h3 className="text-headline-medium text-text-primary">Readings</h3>
-        {nextSlot && (
+        {onOpen && nextSlot && (
           <Button
             variant="ghost"
             leadingIcon={RiAddLine}
@@ -230,26 +272,28 @@ function DayReadings({
                 {reading.value}{" "}
                 <span className="text-body-regular text-text-secondary">mg/dl</span>
               </span>
-              <span className="flex">
-                <Button
-                  iconOnly
-                  size="small"
-                  variant="secondary"
-                  className={quietIconButton}
-                  leadingIcon={RiPencilLine}
-                  aria-label={`Edit ${label} reading`}
-                  onClick={() => onOpen(reading)}
-                />
-                <Button
-                  iconOnly
-                  size="small"
-                  variant="secondary"
-                  className={quietIconButton}
-                  leadingIcon={RiDeleteBinLine}
-                  aria-label={`Delete ${label} reading`}
-                  onClick={() => openDelete(reading)}
-                />
-              </span>
+              {onOpen && (
+                <span className="flex">
+                  <Button
+                    iconOnly
+                    size="small"
+                    variant="secondary"
+                    className={quietIconButton}
+                    leadingIcon={RiPencilLine}
+                    aria-label={`Edit ${label} reading`}
+                    onClick={() => onOpen(reading)}
+                  />
+                  <Button
+                    iconOnly
+                    size="small"
+                    variant="secondary"
+                    className={quietIconButton}
+                    leadingIcon={RiDeleteBinLine}
+                    aria-label={`Delete ${label} reading`}
+                    onClick={() => openDelete(reading)}
+                  />
+                </span>
+              )}
             </li>
           );
         })}
@@ -258,22 +302,56 @@ function DayReadings({
   );
 }
 
-/** Every day in the report as a table row. */
+const DAYS_PER_PAGE = 31;
+
+/**
+ * Every day with readings, as a table row. The page is in the URL: ?page=2.
+ * Without `onOpen`, view only.
+ */
 function AllReadings({
   readings,
   onOpen,
 }: {
   readings: Reading[];
-  onOpen: (draft: Draft) => void;
+  onOpen?: (draft: Draft) => void;
 }) {
+  const card = useRef<HTMLDivElement>(null);
+  // Kept here as well as in the URL, so changing page never waits for the router.
+  const [requested, setRequested] = useState(Number(useSearchParams().get("page")));
+  useEffect(() => {
+    const onBackOrForward = () =>
+      setRequested(Number(new URLSearchParams(window.location.search).get("page")));
+    window.addEventListener("popstate", onBackOrForward);
+    return () => window.removeEventListener("popstate", onBackOrForward);
+  }, []);
+
   const dates = [...new Set(readings.map(({ date }) => date))];
+  const year = dates[0].slice(0, 4) === dates.at(-1)!.slice(0, 4) ? undefined : "numeric";
+
+  const totalPages = Math.ceil(dates.length / DAYS_PER_PAGE);
+  const page = Number.isInteger(requested)
+    ? Math.min(Math.max(requested, 1), totalPages)
+    : 1;
+  const first = (page - 1) * DAYS_PER_PAGE;
+  const shown = dates.slice(first, first + DAYS_PER_PAGE);
+
+  function showPage(next: number) {
+    setRequested(next);
+    const params = new URLSearchParams(window.location.search);
+    params.set("page", String(next));
+    window.history.pushState(null, "", `?${params}`);
+    card.current?.scrollIntoView();
+  }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-border-button-default">
+    <div
+      ref={card}
+      className="scroll-mt-4 overflow-hidden rounded-3xl border border-border-button-default"
+    >
       <div className="p-4 sm:px-6">
         <h3 className="text-headline-medium text-text-primary">All readings</h3>
         <p className="mt-1 text-body-regular text-text-secondary">
-          In mg/dl. Select a value to edit or delete it.
+          In mg/dl.{onOpen && " Select a value to edit or delete it."}
         </p>
       </div>
       <Table
@@ -288,9 +366,14 @@ function AllReadings({
           <TableColumn>Daily average</TableColumn>
         </TableHeader>
         <TableBody>
-          {dates.map((date) => {
+          {shown.map((date) => {
             const taken = readings.filter((reading) => reading.date === date);
-            const day = formatDate(date, { weekday: "short", day: "numeric", month: "short" });
+            const day = formatDate(date, {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+              year,
+            });
             return (
               <TableRow key={date} id={date}>
                 <TableCell>
@@ -298,6 +381,13 @@ function AllReadings({
                 </TableCell>
                 {SLOTS.map(({ id: slot }) => {
                   const reading = taken.find((item) => item.slot === slot);
+                  if (!onOpen) {
+                    return (
+                      <TableCell key={slot}>
+                        <span className="tabular-nums">{reading?.value ?? "–"}</span>
+                      </TableCell>
+                    );
+                  }
                   return (
                     <TableCell key={slot}>
                       <button
@@ -329,6 +419,19 @@ function AllReadings({
           })}
         </TableBody>
       </Table>
+      {totalPages > 1 && (
+        <div className="flex flex-col gap-3 border-t border-separator-border p-4 sm:px-6">
+          <Pager
+            aria-label="Pages of readings"
+            page={page}
+            totalPages={totalPages}
+            onChange={showPage}
+          />
+          <p aria-live="polite" className="text-center text-body-regular text-text-secondary">
+            Days {first + 1} to {first + shown.length} of {dates.length}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

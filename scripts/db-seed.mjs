@@ -2,10 +2,12 @@
 // including today. Run it with: npm run db:seed
 // For an email that is already registered, it checks the password and adds the
 // readings to that account. Readings that are already there are never changed.
+import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import bcrypt from "bcrypt";
 import pg from "pg";
+import { createClient } from "redis";
 
 const BCRYPT_COST = 12;
 const MAX_MONTHS = 24;
@@ -100,6 +102,12 @@ function datesFor(months) {
   return dates;
 }
 
+/** Someone aged about 20 to 80. */
+function sampleBirthDate() {
+  const years = 20 + Math.random() * 60;
+  return new Date(Date.now() - years * 365.25 * 864e5).toISOString().slice(0, 10);
+}
+
 function sampleReadings(dates) {
   const today = dates.at(-1);
   return dates.flatMap((date) =>
@@ -114,13 +122,38 @@ function sampleReadings(dates) {
   );
 }
 
+/** So reports show the new readings at once. Same keys as src/lib/report-cache.ts. */
+async function clearCachedReports(userId) {
+  if (!process.env.REDIS_URL) return;
+  const redis = createClient({
+    url: process.env.REDIS_URL,
+    socket: { connectTimeout: 1000, reconnectStrategy: false },
+  });
+  redis.on("error", () => {});
+  try {
+    await redis.connect();
+    await redis
+      .multi()
+      .set(`reports:{${userId}}:marker`, randomUUID(), { EX: 24 * 60 * 60 })
+      .del(`reports:{${userId}}`)
+      .exec();
+  } catch {
+    // Redis is not running, so there is nothing cached to clear.
+  } finally {
+    if (redis.isOpen) redis.destroy();
+  }
+}
+
 async function seed(client, { ask }) {
   const email = (await ask("Email: ", checkEmail)).trim().toLowerCase();
   const { rows } = await client.query(
-    "SELECT id, password_hash FROM users WHERE email = $1",
+    "SELECT id, password_hash, role FROM users WHERE email = $1",
     [email],
   );
   const account = rows[0];
+  if (account?.role === "doctor") {
+    throw new Error("This is a doctor's account. Only patients have readings.");
+  }
   if (account) console.log("This email is already registered. Readings will be added to it.");
   const password = await ask(
     account ? "Its password: " : "Password (at least 8 characters): ",
@@ -143,9 +176,9 @@ async function seed(client, { ask }) {
   let userId = account?.id;
   if (!userId) {
     const created = await client.query(
-      "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id",
+      "INSERT INTO users (name, email, password_hash, date_of_birth) VALUES ($1, $2, $3, $4) RETURNING id",
       // The part before the @ stands in for a name.
-      [email.split("@")[0].slice(0, 100), email, await bcrypt.hash(password, BCRYPT_COST)],
+      [email.split("@")[0].slice(0, 100), email, await bcrypt.hash(password, BCRYPT_COST), sampleBirthDate()],
     );
     userId = created.rows[0].id;
   }
@@ -161,6 +194,7 @@ async function seed(client, { ask }) {
     ],
   );
   await client.query("COMMIT");
+  await clearCachedReports(userId);
 
   if (!account) console.log(`Registered ${email}.`);
   console.log(`Added ${rowCount} readings from ${dates[0]} to ${dates.at(-1)}.`);
