@@ -1,8 +1,10 @@
+import { RiLogoutBoxRLine } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions";
 import logo from "@/assets/logo-orange.png";
+import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 import { Button, buttonStyles } from "@/components/base/buttons/button";
 import { ReadingDialogsProvider } from "@/components/dashboard/reading-dialogs";
 import { ReminderAlerts } from "@/components/dashboard/reminder-alerts";
@@ -21,15 +23,17 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             href="/dashboard"
             className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
-            <Image src={logo} alt="Sweety" loading="eager" className="h-9 w-auto" />
+            <Image src={logo} alt="Sweety" loading="eager" className="h-7 w-auto min-[360px]:h-8 sm:h-9" />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle collapsed />
             <Suspense fallback={null}>
               <DoctorsLink />
             </Suspense>
             <form action={logout}>
               <Button type="submit" variant="secondary">
-                Sign out
+                <span className="max-[359px]:sr-only">Sign out</span>
+                <RiLogoutBoxRLine className="size-5 min-[360px]:hidden" aria-hidden />
               </Button>
             </form>
           </div>

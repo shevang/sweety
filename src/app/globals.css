@@ -8,6 +8,13 @@
   --color-muted: #6b7280;
   --color-line: #d5d9e2;
 
+  /* Brand tints that have a night version below. */
+  --color-brand-panel: var(--color-brand);
+  --color-brand-link: var(--color-accent-700);
+  --color-brand-soft: var(--color-accent-50);
+  --color-brand-soft-hover: var(--color-accent-100);
+  --color-brand-soft-border: var(--color-accent-200);
+
   /* BoardUI draws buttons, focus rings and selections from this ramp. */
   --color-accent-50: #fff4ec;
   --color-accent-100: #ffe6d5;
@@ -31,7 +38,18 @@
   --gradient-button-primary-active: linear-gradient(var(--color-accent-700), var(--color-accent-700));
 }
 
-body {
-  background: #ffffff;
-  color: var(--color-ink);
+/* Night mode: BoardUI's own tokens switch in theme.css, and Sweety's here. */
+.dark {
+  --color-ink: var(--color-neutral-50);
+  --color-muted: var(--color-neutral-400);
+  --color-line: var(--color-neutral-700);
+  --color-text-placeholder: var(--color-neutral-400);
+  --color-text-destructive: var(--color-red-400);
+  --color-foreground-icon-secondary: var(--color-neutral-400);
+  /* Large orange areas are deeper, so they don't glare. */
+  --color-brand-panel: var(--color-accent-800);
+  --color-brand-link: var(--color-accent-400);
+  --color-brand-soft: color-mix(in srgb, var(--color-accent-950) 60%, var(--color-background-full));
+  --color-brand-soft-hover: var(--color-accent-950);
+  --color-brand-soft-border: var(--color-accent-900);
 }

@@ -176,7 +176,7 @@ export function TitleButton({ onPress, children }: { onPress: () => void; childr
     <button
       type="button"
       onClick={onPress}
-      className="-my-1 inline-flex cursor-pointer items-center rounded-md py-1 ps-2 pe-1 text-body-medium text-text-primary tabular-nums outline-none transition-colors hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+      className="-my-1 inline-flex cursor-pointer items-center rounded-md py-1 ps-2 pe-1 text-body-medium text-text-primary tabular-nums outline-none transition-colors hover:bg-brand-soft-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
     >
       {children}
       <RiArrowDownSLine className="size-4 text-foreground-icon-secondary" aria-hidden />

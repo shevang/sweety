@@ -9,7 +9,7 @@ export default function PatientNotFound() {
       </p>
       <Link
         href="/dashboard"
-        className="mt-4 inline-flex rounded-md text-body-medium text-accent-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        className="mt-4 inline-flex rounded-md text-body-medium text-brand-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
       >
         Back to my patients
       </Link>

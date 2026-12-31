@@ -83,7 +83,7 @@ export function ReminderAlerts({
   return (
     <div
       role="alert"
-      className="mb-4 flex flex-wrap items-center gap-3 rounded-3xl border border-accent-200 bg-accent-50 px-4 py-3"
+      className="mb-4 flex flex-wrap items-center gap-3 rounded-3xl border border-brand-soft-border bg-brand-soft px-4 py-3"
     >
       <RiAlarmLine className="size-5 shrink-0 text-brand" aria-hidden />
       <p className="min-w-40 flex-1 text-body-medium text-text-primary">

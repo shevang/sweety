@@ -50,7 +50,7 @@ function Field({
         id={id}
         name={id}
         required
-        className="mt-[5px] block h-[39px] w-full rounded-md border border-line bg-white px-3 text-base text-ink shadow-xs outline-none placeholder:text-muted focus:border-brand focus:ring-3 focus:ring-brand/20 lg:text-[15px]"
+        className="mt-[5px] block h-[39px] w-full rounded-md border border-line bg-background-primary-default px-3 text-base text-ink shadow-xs outline-none placeholder:text-muted focus:border-brand focus:ring-3 focus:ring-brand/20 lg:text-[15px]"
         {...input}
       />
       {action && (
@@ -82,7 +82,7 @@ function RoleChoice({
         {ROLES.map(({ id, label }) => (
           <label
             key={id}
-            className="relative flex h-[39px] cursor-pointer items-center justify-center rounded-md border border-line text-[15px] text-ink shadow-xs has-checked:border-brand has-checked:bg-accent-50 has-checked:font-medium has-focus-visible:ring-3 has-focus-visible:ring-brand/20"
+            className="relative flex h-[39px] cursor-pointer items-center justify-center rounded-md border border-line text-[15px] text-ink shadow-xs has-checked:border-brand has-checked:bg-brand-soft has-checked:font-medium has-focus-visible:ring-3 has-focus-visible:ring-brand/20"
           >
             <input
               type="radio"
@@ -169,7 +169,7 @@ export function AuthForm({
           }
         />
         {state?.error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-text-destructive">
             {state.error}
           </p>
         )}

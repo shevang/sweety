@@ -67,7 +67,7 @@ export function MyDoctors({
     <>
       <Link
         href="/dashboard"
-        className="-ms-1 inline-flex items-center rounded-md text-body-medium text-accent-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        className="-ms-1 inline-flex items-center rounded-md text-body-medium text-brand-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
       >
         <RiArrowLeftSLine className="size-5" aria-hidden />
         Back to today
@@ -233,7 +233,7 @@ function BirthDate({ saved, today }: { saved: string | null; today: string }) {
           iconOnly
           size="small"
           variant="secondary"
-          className="border-transparent text-text-secondary shadow-none hover:text-brand"
+          className="border-transparent bg-transparent text-text-secondary shadow-none hover:text-brand"
           leadingIcon={RiPencilLine}
           aria-label="Change date of birth"
           onClick={() => {

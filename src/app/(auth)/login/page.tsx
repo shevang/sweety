@@ -21,7 +21,7 @@ async function RegisteredNotice({
   return (
     <p
       role="status"
-      className="mt-5 rounded-md bg-green-50 px-3 py-2.5 text-sm text-green-800"
+      className="mt-5 rounded-md bg-notification-success-background px-3 py-2.5 text-sm text-text-primary"
     >
       Your account is ready. Sign in to continue.
     </p>

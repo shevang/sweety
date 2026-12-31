@@ -18,6 +18,8 @@ average, and look back with daily and monthly reports.
   then, Sweety reminds you. This only works while Sweety is open in the browser.
 - **Doctors:** a patient can add a doctor, who can then view that patient's
   reports. See [Doctors and patients](#doctors-and-patients).
+- **Night mode:** the moon button at the top of every page. The browser remembers
+  the choice.
 - **Daily reminder log:** every day at 9 pm, a background job records who has
   fewer than four readings that day.
 

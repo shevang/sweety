@@ -49,8 +49,8 @@ export interface TimeFieldProps<T extends TimeValue> extends Omit<AriaTimeFieldP
 const SEGMENT = [
   "rounded-md px-0.5 text-body-regular text-text-primary tabular-nums caret-transparent outline-none",
   "transition-colors duration-100 ease-out",
-  "data-[placeholder]:text-text-tertiary",
-  "data-[type=literal]:px-0 data-[type=literal]:text-text-tertiary",
+  "data-[placeholder]:text-text-placeholder",
+  "data-[type=literal]:px-0 data-[type=literal]:text-text-placeholder",
   "data-[focused]:bg-accent-500 data-[focused]:text-white",
   "data-[disabled]:text-input-disabled-text",
 ].join(" ");

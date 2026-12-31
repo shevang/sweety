@@ -130,7 +130,7 @@ export function MonthChart({
                   onPointerDown={() => setActive(summary ? index : null)}
                 >
                   {summary && active === index && (
-                    <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-accent-200" />
+                    <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-brand-soft-border" />
                   )}
                   {summary && (active === index || isAlone(index)) && (
                     <div

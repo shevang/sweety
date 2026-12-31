@@ -1,5 +1,6 @@
 import Image from "next/image";
 import logo from "@/assets/logo-white.png";
+import { ThemeToggle } from "@/components/application/theme/theme-toggle";
 
 export default function AuthLayout({
   children,
@@ -8,7 +9,7 @@ export default function AuthLayout({
 }) {
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
-      <aside className="relative flex flex-col justify-center gap-8 bg-brand px-6 py-8 text-white sm:px-14 lg:py-32">
+      <aside className="relative flex flex-col justify-center gap-8 bg-brand-panel px-6 py-8 text-white sm:px-14 lg:py-32">
         <Image
           src={logo}
           alt="Sweety"
@@ -24,7 +25,8 @@ export default function AuthLayout({
           </p>
         </div>
       </aside>
-      <main className="flex items-start justify-center px-6 py-12 lg:items-center">
+      <main className="relative flex items-start justify-center px-6 py-12 lg:items-center">
+        <ThemeToggle collapsed className="absolute end-4 top-4" />
         <div className="w-full max-w-[358px]">{children}</div>
       </main>
     </div>

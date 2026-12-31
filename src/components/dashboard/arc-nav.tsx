@@ -12,7 +12,7 @@ import { cx } from "@/utils/cx";
 const circle =
   "pointer-events-auto absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full outline-none active:scale-95 motion-reduce:transition-none";
 const side =
-  "top-[90px] size-11 border border-accent-200 bg-background-full text-brand shadow-sm transition-[scale] duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-2";
+  "top-[90px] size-11 border border-brand-soft-border bg-background-full text-brand shadow-sm transition-[scale] duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-2";
 
 /** The home screen's main actions, on an arc along the bottom. */
 export function ArcNav({
@@ -36,7 +36,7 @@ export function ArcNav({
           d="M34 140 A100 100 0 0 1 234 140"
           fill="none"
           strokeWidth="52"
-          className="stroke-accent-100"
+          className="stroke-brand-soft-hover"
         />
       </svg>
       <TooltipTrigger>
@@ -57,7 +57,7 @@ export function ArcNav({
         onClick={onAdd}
         className={cx(
           circle,
-          "left-1/2 top-10 size-15 bg-brand text-text-white shadow-md ring-4 ring-background-full transition-[scale,background-color] duration-150 hover:bg-brand-dark focus-visible:ring-accent-950",
+          "left-1/2 top-10 size-15 bg-brand text-text-white shadow-md ring-4 ring-background-full transition-[scale,background-color] duration-150 hover:bg-brand-dark focus-visible:ring-text-primary",
         )}
       >
         <RiAddLine className="size-8" aria-hidden />

@@ -34,7 +34,7 @@ export function PatientList({
 
   return (
     <>
-      <section className="rounded-3xl bg-brand p-5 text-text-white sm:p-6">
+      <section className="rounded-3xl bg-brand-panel p-5 text-text-white sm:p-6">
         <h1 className="text-title-1-semibold break-words">Hello, {name}</h1>
         <p className="mt-1 text-headline-medium">
           {patients.length === 1 ? "1 patient" : `${patients.length} patients`}
@@ -58,7 +58,7 @@ export function PatientList({
           {shown.length ? (
             <Table
               aria-label="My patients"
-              className="[&_th]:text-text-secondary sm:[&_td:first-child]:ps-6 sm:[&_th:first-child]:ps-6"
+              className="[&_th]:text-text-secondary! sm:[&_td:first-child]:ps-6! sm:[&_th:first-child]:ps-6!"
             >
               <TableHeader>
                 <TableColumn isRowHeader>Name</TableColumn>
@@ -72,7 +72,7 @@ export function PatientList({
                     <TableCell>
                       <Link
                         href={`/dashboard/patients/${patient.id}`}
-                        className="rounded-md text-body-medium text-accent-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                        className="rounded-md text-body-medium text-brand-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                       >
                         {patient.name}
                       </Link>

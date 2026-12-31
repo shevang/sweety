@@ -44,8 +44,8 @@ import { useReadingDialogs } from "./reading-dialogs";
 import type { Draft } from "./reading-modal";
 
 const cellButton =
-  "-ms-2 inline-flex h-8 min-w-12 cursor-pointer items-center rounded-lg px-2 tabular-nums outline-none transition-colors hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-border-focus-ring";
-const quietIconButton = "border-transparent text-text-secondary shadow-none hover:text-brand";
+  "-ms-2 inline-flex h-8 min-w-12 cursor-pointer items-center rounded-lg px-2 tabular-nums outline-none transition-colors hover:bg-brand-soft-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring";
+const quietIconButton = "border-transparent bg-transparent text-text-secondary shadow-none hover:text-brand";
 
 /** With `patient`, their doctor is looking: the report can't be changed. */
 export function Reports({
@@ -84,13 +84,13 @@ export function Reports({
     <>
       <Link
         href="/dashboard"
-        className="-ms-1 inline-flex items-center rounded-md text-body-medium text-accent-700 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        className="-ms-1 inline-flex items-center rounded-md text-body-medium text-brand-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
       >
         <RiArrowLeftSLine className="size-5" aria-hidden />
         {patient ? "Back to my patients" : "Back to today"}
       </Link>
       {patient && (
-        <section aria-label="Patient" className="mt-4 rounded-3xl bg-accent-50 p-4 sm:px-6">
+        <section aria-label="Patient" className="mt-4 rounded-3xl bg-brand-soft p-4 sm:px-6">
           <p className="text-title-3-semibold break-words text-text-primary">{patient.name}</p>
           <p className="mt-1 flex flex-wrap gap-x-4 text-body-regular text-text-primary">
             <span>{formatAge(patient.dateOfBirth, today)}</span>
@@ -356,7 +356,7 @@ function AllReadings({
       </div>
       <Table
         aria-label="All readings in this report"
-        className="[&_th]:text-text-secondary sm:[&_td:first-child]:ps-6 sm:[&_th:first-child]:ps-6"
+        className="[&_th]:text-text-secondary! sm:[&_td:first-child]:ps-6! sm:[&_th:first-child]:ps-6!"
       >
         <TableHeader>
           <TableColumn isRowHeader>Date</TableColumn>

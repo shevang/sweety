@@ -7,7 +7,7 @@ import { hintTextClassName } from "@/components/base/input/hint-text";
 import { Input } from "@/components/base/input/input";
 
 const arrow =
-  "flex w-11 cursor-pointer items-center justify-center text-brand outline-none transition-colors hover:bg-accent-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring disabled:cursor-not-allowed disabled:text-foreground-icon-quaternary disabled:hover:bg-transparent";
+  "flex w-11 cursor-pointer items-center justify-center text-brand outline-none transition-colors hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring disabled:cursor-not-allowed disabled:text-foreground-icon-quaternary disabled:hover:bg-transparent";
 
 /** "< 3 of 10 >" in one box, and a field for jumping straight to a page. */
 export function Pager({

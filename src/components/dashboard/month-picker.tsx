@@ -96,7 +96,7 @@ function Months({ value, min, max, onChange }: MonthPickerProps) {
               onClick={() => onChange(month)}
               className={cx(
                 "h-10 cursor-pointer rounded-lg text-body-medium text-text-primary outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:cursor-not-allowed disabled:text-text-tertiary disabled:opacity-50",
-                selected ? "bg-accent-300" : "enabled:hover:bg-accent-100",
+                selected ? "bg-date-range-edge-background" : "enabled:hover:bg-brand-soft-hover",
               )}
             >
               {formatDate(`${month}-01`, { month: "short" })}

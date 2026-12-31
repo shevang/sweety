@@ -10,7 +10,7 @@ import { ArcNav } from "./arc-nav";
 import { useReadingDialogs } from "./reading-dialogs";
 import { ReminderModal } from "./reminder-modal";
 
-const quietIconButton = "border-transparent text-text-secondary shadow-none hover:text-brand";
+const quietIconButton = "border-transparent bg-transparent text-text-secondary shadow-none hover:text-brand";
 
 export function Today({
   name,
@@ -35,7 +35,7 @@ export function Today({
     <div className="pb-40">
       <section
         aria-label="Today"
-        className="flex items-center justify-between gap-4 rounded-3xl bg-brand p-5 text-text-white sm:p-6"
+        className="flex items-center justify-between gap-4 rounded-3xl bg-brand-panel p-5 text-text-white sm:p-6"
       >
         <div className="min-w-0">
           <h1 className="text-title-1-semibold break-words">Hello, {name}</h1>
@@ -105,14 +105,14 @@ export function Today({
                 </>
               ) : (
                 <>
-                  <p className="hidden flex-1 text-caption-1-regular text-text-tertiary md:block">
+                  <p className="hidden flex-1 text-caption-1-regular text-text-secondary md:block">
                     Not recorded
                   </p>
                   <Button
                     iconOnly
                     size="small"
                     variant="secondary"
-                    className="border-transparent text-brand shadow-none"
+                    className="border-transparent bg-transparent text-brand shadow-none"
                     leadingIcon={RiAddLine}
                     aria-label={`Add ${label} reading`}
                     onClick={() => openForm({ date: today, slot: id }, today)}
