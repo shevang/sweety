@@ -11,5 +11,6 @@ next-env.d.ts
 
 .git
 *.md
+tests
 Dockerfile
 docker-compose.yml
