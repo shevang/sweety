@@ -1,8 +1,8 @@
-// npm run dev: asks whether to start PostgreSQL and Redis, then starts the
-// app, and the worker for background jobs if it has both.
+// npm run dev: asks whether to start PostgreSQL and Redis, then starts the Express
+// API, the website, and the worker for background jobs if it has both.
 // Ctrl+C stops everything it started.
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, watch } from "node:fs";
 import { createRequire } from "node:module";
 import { connect } from "node:net";
 import { createInterface } from "node:readline";
@@ -122,7 +122,51 @@ function startService({ name, script }) {
   });
 }
 
+const API = {
+  name: "API",
+  args: ["--import", "tsx", "server/index.ts"],
+  stdio: ["ignore", "pipe", "inherit", "ipc"],
+};
+
+/** Starts the Express API, and starts it again whenever its code changes. */
+async function startApi() {
+  let child = run([`--env-file=${ENV_FILE}`, ...API.args], API.stdio);
+  await new Promise((resolve, reject) => {
+    child.stdout.on("data", (chunk) => {
+      process.stdout.write(chunk);
+      if (String(chunk).includes("is ready on port")) resolve();
+    });
+    child.once("exit", () => reject(new Error("The API could not start, or stopped.")));
+  });
+
+  let timer;
+  let restarting = false;
+  const restart = () => {
+    if (restarting) return; // It will start with the newest code anyway.
+    const start = () => {
+      restarting = false;
+      if (stopping) return;
+      child = run([`--env-file=${ENV_FILE}`, ...API.args], API.stdio);
+      child.stdout.pipe(process.stdout, { end: false });
+    };
+    // Already stopped: the last change had a mistake.
+    if (child.exitCode !== null || child.signalCode !== null) return start();
+    restarting = true;
+    child.once("exit", start);
+    child.kill();
+  };
+  for (const folder of ["server", "shared"]) {
+    watch(folder, { recursive: true }, () => {
+      clearTimeout(timer); // Saving one file can report several changes.
+      timer = setTimeout(restart, 200);
+    }).unref();
+  }
+}
+
+let stopping = false;
+
 async function stopServices() {
+  stopping = true;
   await Promise.all(
     [...children].map(
       (child) =>
@@ -147,6 +191,7 @@ async function main() {
 
   try {
     for (const service of services.chosen) await startService(service);
+    await startApi();
     if (services.complete) {
       run([`--env-file=${ENV_FILE}`, "scripts/worker.mjs"], ["ignore", "inherit", "inherit", "ipc"]);
     }

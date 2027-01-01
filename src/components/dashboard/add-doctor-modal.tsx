@@ -1,11 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { addDoctor } from "@/app/dashboard/doctors/actions";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
-import { birthDateError } from "@/lib/people";
+import { addDoctor } from "@/lib/save";
+import { birthDateError } from "@shared/people";
 import { BirthDateField, FieldError } from "./birth-date-field";
 
 export function AddDoctorModal({
@@ -19,6 +20,7 @@ export function AddDoctorModal({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState(savedBirthDate ?? "");
   const [error, setError] = useState<{ field: "email" | "birthDate"; message: string }>();
@@ -33,11 +35,10 @@ export function AddDoctorModal({
       return;
     }
     startTransition(async () => {
-      const failure = await addDoctor(email, birthDate).catch(
-        () => "Couldn't reach the server. Please try again.",
-      );
-      if (failure) setError({ field: "email", message: failure });
-      else onOpenChange(false);
+      const failure = await addDoctor(email, birthDate);
+      if (failure) return setError({ field: "email", message: failure });
+      router.refresh();
+      onOpenChange(false);
     });
   }
 

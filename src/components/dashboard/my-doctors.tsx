@@ -2,8 +2,8 @@
 
 import { RiAddLine, RiArrowLeftSLine, RiPencilLine } from "@remixicon/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { removeDoctor, saveBirthDate } from "@/app/dashboard/doctors/actions";
 import { Button } from "@/components/base/buttons/button";
 import { hintTextClassName } from "@/components/base/input/hint-text";
 import { AlertDialog } from "@/components/base/modal/modal";
@@ -12,12 +12,12 @@ import {
   formatPatientNumber,
   type Doctor,
   type Patient,
-} from "@/lib/people";
-import { formatDate } from "@/lib/readings";
+} from "@shared/people";
+import { removeDoctor, saveBirthDate } from "@/lib/save";
+import { formatDate } from "@shared/readings";
 import { AddDoctorModal } from "./add-doctor-modal";
 import { BirthDateField } from "./birth-date-field";
 
-const OFFLINE = "Couldn't reach the server. Please try again.";
 const card = "min-w-0 rounded-3xl border border-border-button-default p-4 sm:p-6";
 
 /** Where a patient chooses who can view their reports. */
@@ -30,6 +30,7 @@ export function MyDoctors({
   today: string;
   doctors: Doctor[];
 }) {
+  const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
   const [addKey, setAddKey] = useState(0);
   // Outlives `removeOpen` so the text stays put while the dialog animates out.
@@ -130,11 +131,12 @@ export function MyDoctors({
           pendingLabel="Removing…"
           onConfirm={async () => {
             setRemoveError(undefined);
-            const failure = await removeDoctor(removing.id).catch(() => OFFLINE);
+            const failure = await removeDoctor(removing.id);
             if (failure) {
               setRemoveError(failure);
               throw new Error(failure); // Keeps the dialog open.
             }
+            router.refresh();
           }}
         >
           {removeError && (
@@ -159,6 +161,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 /** Changes the date without adding a doctor. */
 function BirthDate({ saved, today }: { saved: string | null; today: string }) {
+  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [date, setDate] = useState(saved ?? "");
   const [error, setError] = useState<string>();
@@ -168,9 +171,11 @@ function BirthDate({ saved, today }: { saved: string | null; today: string }) {
     event.preventDefault();
     if (pending) return;
     startTransition(async () => {
-      const failure = await saveBirthDate(date).catch(() => OFFLINE);
+      const failure = await saveBirthDate(date);
       setError(failure ?? undefined);
-      if (!failure) setEditing(false);
+      if (failure) return;
+      router.refresh();
+      setEditing(false);
     });
   }
 

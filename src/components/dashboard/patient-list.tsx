@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/base/table/table";
-import { formatAge, formatPatientNumber, type Patient } from "@/lib/people";
+import { formatAge, formatPatientNumber, type Patient } from "@shared/people";
 
 /** A doctor's home screen. */
 export function PatientList({

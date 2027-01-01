@@ -1,8 +1,8 @@
 "use client";
 
 import { parseTime, type Time } from "@internationalized/date";
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { saveReminders } from "@/app/dashboard/actions";
 import { Button } from "@/components/base/buttons/button";
 import { hintTextClassName } from "@/components/base/input/hint-text";
 import {
@@ -13,8 +13,9 @@ import {
 } from "@/components/base/modal/modal";
 import { Switch } from "@/components/base/switch/switch";
 import { TimeField } from "@/components/base/time-field/time-field";
-import { SLOTS, slotLabel } from "@/lib/readings";
-import { DEFAULT_TIMES, type Reminder } from "@/lib/reminders";
+import { saveReminders } from "@/lib/save";
+import { SLOTS, slotLabel } from "@shared/readings";
+import { DEFAULT_TIMES, type Reminder } from "@shared/reminders";
 
 export function ReminderModal({
   reminders,
@@ -25,6 +26,7 @@ export function ReminderModal({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const router = useRouter();
   const [rows, setRows] = useState(() =>
     SLOTS.map(({ id }) => {
       const saved = reminders.find(({ slot }) => slot === id);
@@ -73,9 +75,10 @@ export function ReminderModal({
           slot,
           time: time!.toString().slice(0, 5),
         })),
-      ).catch(() => "Couldn't reach the server. Please try again.");
-      if (failure) setError(failure);
-      else onOpenChange(false);
+      );
+      if (failure) return setError(failure);
+      router.refresh();
+      onOpenChange(false);
     });
   }
 

@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingReadings } from "@/components/dashboard/loading-readings";
 import { Reports } from "@/components/dashboard/reports";
-import { getAssignedPatient } from "@/lib/queries";
-import { getReportReadings } from "@/lib/report-cache";
-import { parseReportChoice, reportRange } from "@/lib/reports";
-import { getUser } from "@/lib/session";
-import { getToday } from "@/lib/today";
+import { getPatientReport } from "@/lib/api";
 
 type Props = PageProps<"/dashboard/patients/[patientId]">;
 
@@ -23,24 +18,10 @@ export default function PatientPage(props: Props) {
 }
 
 async function PatientReports({ params, searchParams }: Props) {
-  const user = await getUser();
-  if (!user) redirect("/login");
-  if (user.role !== "doctor") redirect("/dashboard");
-
-  // Checked on every request, so removing a doctor works straight away.
-  const patient = await getAssignedPatient(user.id, (await params).patientId);
-  if (!patient) notFound();
-
-  const today = await getToday();
-  const choice = parseReportChoice(await searchParams, today);
-  const { from, to } = reportRange(choice, today);
-
-  return (
-    <Reports
-      today={today}
-      choice={choice}
-      readings={await getReportReadings(patient.id, from, to)}
-      patient={patient}
-    />
+  const { patientId } = await params;
+  const { today, choice, readings, patient } = await getPatientReport(
+    patientId,
+    await searchParams,
   );
+  return <Reports today={today} choice={choice} readings={readings} patient={patient} />;
 }

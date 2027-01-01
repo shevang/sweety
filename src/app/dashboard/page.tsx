@@ -4,9 +4,7 @@ import { Suspense } from "react";
 import { LoadingReadings } from "@/components/dashboard/loading-readings";
 import { PatientList } from "@/components/dashboard/patient-list";
 import { Today } from "@/components/dashboard/today";
-import { getPatients, getReadingsOn, getReminders } from "@/lib/queries";
-import { getUser } from "@/lib/session";
-import { getToday } from "@/lib/today";
+import { getDay, getMe, getPatients } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -21,19 +19,12 @@ export default function DashboardPage() {
 }
 
 async function HomeContent() {
-  const user = await getUser();
-  if (!user) redirect("/login");
+  const me = await getMe();
+  if (!me) redirect("/login");
 
-  const today = await getToday();
+  const { user, today } = me;
   if (user.role === "doctor") {
-    return <PatientList name={user.name} today={today} patients={await getPatients(user.id)} />;
+    return <PatientList name={user.name} today={today} patients={await getPatients()} />;
   }
-  const [readings, reminders] = await Promise.all([
-    getReadingsOn(user.id, today),
-    getReminders(user.id),
-  ]);
-
-  return (
-    <Today name={user.name} today={today} readings={readings} reminders={reminders} />
-  );
+  return <Today name={user.name} today={today} {...await getDay(today)} />;
 }

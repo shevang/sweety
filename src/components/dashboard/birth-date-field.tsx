@@ -4,7 +4,7 @@ import { parseDate } from "@internationalized/date";
 import { useId } from "react";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
 import { hintTextClassName } from "@/components/base/input/hint-text";
-import { EARLIEST_BIRTH } from "@/lib/people";
+import { EARLIEST_BIRTH } from "@shared/people";
 import { useMediaQuery } from "@/lib/use-media-query";
 
 /** The calendar from the reports page, starting with a choice of year. */

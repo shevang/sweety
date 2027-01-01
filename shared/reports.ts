@@ -1,4 +1,5 @@
 // Shared by the browser and the server.
+import type { Patient } from "./people";
 import { average, formatDate, isRealDate, type Reading } from "./readings";
 
 export const REPORTS = [
@@ -34,25 +35,30 @@ export function reportHref({ type, date }: ReportChoice, path = "/dashboard/repo
 }
 
 /** The first and last day a report covers. */
-export function reportRange({ type, date }: ReportChoice, today: string) {
+export function reportRange({ type, date }: ReportChoice) {
   if (type === "daily") return { from: date, to: date };
-  if (type === "month-to-date") {
-    // A date in an earlier month starts the report, which then runs up to today.
-    return date.slice(0, 7) === today.slice(0, 7)
-      ? { from: `${date.slice(0, 7)}-01`, to: date }
-      : { from: date, to: today };
-  }
-  // The whole month the selected date is in.
+  if (type === "month-to-date") return { from: `${date.slice(0, 7)}-01`, to: date };
+  // Monthly: the whole month before the selected date's month.
   const [year, month] = date.split("-").map(Number);
-  return { from: isoDate(year, month - 1, 1), to: isoDate(year, month, 0) };
+  return { from: isoDate(year, month - 2, 1), to: isoDate(year, month - 1, 0) };
 }
 
-/** "15 Oct 2026", "1 Oct – 15 Oct 2026" or "26 May 2025 – 15 Oct 2026". */
+/** What a report consists of, as the API sends it. */
+export type Report = {
+  patient: Patient;
+  today: string;
+  choice: ReportChoice;
+  from: string;
+  to: string;
+  /** Newest day first. */
+  readings: Reading[];
+};
+
+/** "15 Oct 2026" or "1 Oct – 15 Oct 2026". */
 export function formatRange({ from, to }: { from: string; to: string }) {
   const end = formatDate(to, { day: "numeric", month: "short", year: "numeric" });
   if (from === to) return end;
-  const year = from.slice(0, 4) === to.slice(0, 4) ? undefined : "numeric";
-  return `${formatDate(from, { day: "numeric", month: "short", year })} – ${end}`;
+  return `${formatDate(from, { day: "numeric", month: "short" })} – ${end}`;
 }
 
 /** The numbers at the top of a report. Needs at least one reading. */

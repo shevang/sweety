@@ -4,8 +4,8 @@ import { RiAlarmLine } from "@remixicon/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/base/buttons/button";
-import { slotLabel, todayIn, type SlotId } from "@/lib/readings";
-import { minutesOf, type Reminder } from "@/lib/reminders";
+import { slotLabel, todayIn, type SlotId } from "@shared/readings";
+import { minutesOf, type Reminder } from "@shared/reminders";
 import { useReadingDialogs } from "./reading-dialogs";
 
 /** How long after its time a reminder keeps showing. */

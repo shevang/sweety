@@ -1,4 +1,3 @@
-import "server-only";
 import { createClient } from "redis";
 
 function connect(url: string) {
@@ -27,10 +26,7 @@ function connect(url: string) {
   return { client, firstAttempt };
 }
 
-// Reuse one connection across hot reloads in development.
-const globalForRedis = globalThis as unknown as {
-  redisConnection?: ReturnType<typeof connect>;
-};
+let connection: ReturnType<typeof connect> | undefined;
 
 /**
  * The Redis client, or null when REDIS_URL is not set. Only the first use after
@@ -38,9 +34,7 @@ const globalForRedis = globalThis as unknown as {
  */
 export async function redis() {
   if (!process.env.REDIS_URL) return null;
-  const { client, firstAttempt } = (globalForRedis.redisConnection ??= connect(
-    process.env.REDIS_URL,
-  ));
+  const { client, firstAttempt } = (connection ??= connect(process.env.REDIS_URL));
   await firstAttempt;
   return client;
 }

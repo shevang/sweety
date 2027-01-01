@@ -1,5 +1,6 @@
 // Registers a user and fills their account with sample readings, up to and
 // including today. Run it with: npm run db:seed
+// Or in Docker: docker compose exec app node scripts/db-seed.mjs
 // For an email that is already registered, it checks the password and adds the
 // readings to that account. Readings that are already there are never changed.
 import { randomUUID } from "node:crypto";
@@ -63,7 +64,7 @@ function createPrompt() {
   };
 }
 
-// The same rules as the sign-up page (src/app/actions.ts).
+// The same rules as the sign-up page (server/routes/auth.ts).
 function checkEmail(answer) {
   const email = answer.trim();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -122,7 +123,7 @@ function sampleReadings(dates) {
   );
 }
 
-/** So reports show the new readings at once. Same keys as src/lib/report-cache.ts. */
+/** So reports show the new readings at once. Same keys as server/report-cache.ts. */
 async function clearCachedReports(userId) {
   if (!process.env.REDIS_URL) return;
   const redis = createClient({
@@ -203,8 +204,10 @@ async function seed(client, { ask }) {
 
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set.");
-  // Made-up readings must never reach real users.
-  if (!["localhost", "127.0.0.1"].includes(new URL(process.env.DATABASE_URL).hostname)) {
+  // Made-up readings must never reach real users. In Docker the database has
+  // another name, so docker-compose.yml says that it is fine there.
+  const isLocal = ["localhost", "127.0.0.1"].includes(new URL(process.env.DATABASE_URL).hostname);
+  if (!isLocal && process.env.ALLOW_SAMPLE_DATA !== "yes") {
     throw new Error("DATABASE_URL is not local. Sample data is for development only.");
   }
 

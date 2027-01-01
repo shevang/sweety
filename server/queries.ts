@@ -1,19 +1,8 @@
-import "server-only";
-import { cache } from "react";
 import { db } from "./db";
-import type { Doctor, Patient } from "./people";
-import { SLOTS, type Reading } from "./readings";
-import type { Reminder } from "./reminders";
+import type { Doctor, Patient } from "../shared/people";
+import { SLOTS, type Reading } from "../shared/readings";
+import type { Reminder } from "../shared/reminders";
 import { isUuid } from "./uuid";
-
-export const getReadingsOn = cache(async (userId: string, date: string) => {
-  const { rows } = await db().query<Reading>(
-    `SELECT id, reading_date::text AS date, slot, value
-       FROM readings WHERE user_id = $1 AND reading_date = $2`,
-    [userId, date],
-  );
-  return rows;
-});
 
 /** Both days included. Newest day first, each day in slot order. */
 export async function getReadingsBetween(userId: string, from: string, to: string) {
@@ -27,33 +16,37 @@ export async function getReadingsBetween(userId: string, from: string, to: strin
   return rows;
 }
 
-/** One page of all the user's readings, in the same order, and how many there are. */
-export async function getReadingsPage(userId: string, page: number, limit: number) {
+/** One page of the user's readings, in the same order, and how many there are in all. */
+export async function getReadingsPage(
+  userId: string,
+  { page, limit, date }: { page: number; limit: number; date?: string },
+) {
   const [{ rows }, count] = await Promise.all([
     db().query<Reading>(
       `SELECT id, reading_date::text AS date, slot, value
          FROM readings
-        WHERE user_id = $1
-        ORDER BY reading_date DESC, array_position($2::text[], slot)
-        LIMIT $3 OFFSET $4`,
-      [userId, SLOTS.map(({ id }) => id), limit, (page - 1) * limit],
+        WHERE user_id = $1 AND ($2::date IS NULL OR reading_date = $2)
+        ORDER BY reading_date DESC, array_position($3::text[], slot)
+        LIMIT $4 OFFSET $5`,
+      [userId, date ?? null, SLOTS.map(({ id }) => id), limit, (page - 1) * limit],
     ),
     db().query<{ total: number }>(
-      "SELECT count(*)::int AS total FROM readings WHERE user_id = $1",
-      [userId],
+      `SELECT count(*)::int AS total FROM readings
+        WHERE user_id = $1 AND ($2::date IS NULL OR reading_date = $2)`,
+      [userId, date ?? null],
     ),
   ]);
   return { readings: rows, total: count.rows[0].total };
 }
 
-export const getReminders = cache(async (userId: string) => {
+export async function getReminders(userId: string) {
   const { rows } = await db().query<Reminder>(
     `SELECT slot, to_char(remind_at, 'HH24:MI') AS time
        FROM reminders WHERE user_id = $1`,
     [userId],
   );
   return rows;
-});
+}
 
 /** The doctors who can view this patient's reports. */
 export async function getDoctors(patientId: string) {

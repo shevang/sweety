@@ -1,17 +1,14 @@
-import { RiLogoutBoxRLine } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { logout } from "@/app/actions";
 import logo from "@/assets/logo-orange.png";
 import { ThemeToggle } from "@/components/application/theme/theme-toggle";
-import { Button, buttonStyles } from "@/components/base/buttons/button";
+import { buttonStyles } from "@/components/base/buttons/button";
 import { ReadingDialogsProvider } from "@/components/dashboard/reading-dialogs";
 import { ReminderAlerts } from "@/components/dashboard/reminder-alerts";
+import { SignOutButton } from "@/components/dashboard/sign-out-button";
 import { TimeZoneSync } from "@/components/dashboard/time-zone-sync";
-import { getReadingsOn, getReminders } from "@/lib/queries";
-import { getUser } from "@/lib/session";
-import { getToday } from "@/lib/today";
+import { getDay, getMe } from "@/lib/api";
 import { cx } from "@/utils/cx";
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
@@ -30,12 +27,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             <Suspense fallback={null}>
               <DoctorsLink />
             </Suspense>
-            <form action={logout}>
-              <Button type="submit" variant="secondary">
-                <span className="max-[359px]:sr-only">Sign out</span>
-                <RiLogoutBoxRLine className="size-5 min-[360px]:hidden" aria-hidden />
-              </Button>
-            </form>
+            <SignOutButton />
           </div>
         </div>
       </header>
@@ -51,8 +43,8 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
 }
 
 async function DoctorsLink() {
-  const user = await getUser();
-  if (user?.role !== "patient") return null;
+  const me = await getMe();
+  if (me?.user.role !== "patient") return null;
   const { base, size, variant, label } = buttonStyles;
   return (
     <Link href="/dashboard/doctors" className={cx(base, size.medium, variant.secondary)}>
@@ -62,17 +54,13 @@ async function DoctorsLink() {
 }
 
 async function Reminders() {
-  const user = await getUser();
+  const me = await getMe();
   // Signed out: the page itself redirects to sign in. Doctors have no readings.
-  if (user?.role !== "patient") return null;
-  const today = await getToday();
-  const [readings, reminders] = await Promise.all([
-    getReadingsOn(user.id, today),
-    getReminders(user.id),
-  ]);
+  if (me?.user.role !== "patient") return null;
+  const { readings, reminders } = await getDay(me.today);
   return (
     <ReminderAlerts
-      today={today}
+      today={me.today}
       recorded={readings.map(({ slot }) => slot)}
       reminders={reminders}
     />

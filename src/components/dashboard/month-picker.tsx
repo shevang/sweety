@@ -13,7 +13,7 @@ import {
   popoverClassName,
   triggerButtonClassName,
 } from "@/components/base/date-picker/shared";
-import { formatDate } from "@/lib/readings";
+import { formatDate } from "@shared/readings";
 import { cx } from "@/utils/cx";
 
 type MonthPickerProps = {

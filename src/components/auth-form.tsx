@@ -7,12 +7,32 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { login, signup } from "@/app/actions";
-import type { Role } from "@/lib/people";
+import { signIn, signUp } from "@/lib/save";
+import type { Role } from "@shared/people";
+
+type AuthState = { error: string; name: string; email: string; role: Role } | null;
+
+/** Sends the form, then opens `next`. Returns what to show if it is refused. */
+async function submit(
+  form: FormData,
+  send: (fields: { name: string; email: string; password: string; role: Role }) => Promise<string | null>,
+  next: string,
+): Promise<AuthState> {
+  const text = (key: string) => String(form.get(key) ?? "");
+  const fields = {
+    name: text("name"),
+    email: text("email"),
+    role: (text("role") === "doctor" ? "doctor" : "patient") as Role,
+  };
+  const error = await send({ ...fields, password: text("password") });
+  if (error) return { error, ...fields };
+  window.location.assign(next); // A full load, so nothing of another user stays.
+  return new Promise<never>(() => {}); // Keeps the button busy until then.
+}
 
 const copy = {
   login: {
-    action: login,
+    action: (_state: AuthState, form: FormData) => submit(form, signIn, "/dashboard"),
     title: "Sign in",
     pendingLabel: "Signing in…",
     subtitle: "Welcome back. Please enter your details.",
@@ -21,7 +41,7 @@ const copy = {
     linkHref: "/signup",
   },
   signup: {
-    action: signup,
+    action: (_state: AuthState, form: FormData) => submit(form, signUp, "/login?registered=1"),
     title: "Sign up",
     pendingLabel: "Creating account…",
     subtitle: "Create your account to get started.",
@@ -114,7 +134,7 @@ export function AuthForm({
 }) {
   const { action, title, pendingLabel, subtitle, prompt, linkLabel, linkHref } =
     copy[mode];
-  const [state, formAction, pending] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState<AuthState, FormData>(action, null);
   const [notice, setNotice] = useState("");
   const [role, setRole] = useState<Role>("patient");
   const isLogin = mode === "login";

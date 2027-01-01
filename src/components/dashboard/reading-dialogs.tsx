@@ -8,8 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Reading } from "@/lib/readings";
-import { parseReportChoice, reportHref, reportRange } from "@/lib/reports";
+import type { Reading } from "@shared/readings";
+import { parseReportChoice, reportHref, reportRange } from "@shared/reports";
 import { DeleteDialog, ReadingModal, type Draft } from "./reading-modal";
 
 type ReadingDialogs = {
@@ -57,7 +57,7 @@ export function ReadingDialogsProvider({ children }: { children: ReactNode }) {
     const { from, to } =
       pathname === "/dashboard"
         ? { from: today, to: today }
-        : reportRange(parseReportChoice(params, today), today);
+        : reportRange(parseReportChoice(params, today));
     if (date < from || date > to) router.push(reportHref({ type: "daily", date }));
   }
 

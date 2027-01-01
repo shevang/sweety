@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { dailyAverages } from "@/lib/daily-averages";
-import { formatDate, type Reading } from "@/lib/readings";
+import { dailyAverages } from "@shared/daily-averages";
+import { formatDate, type Reading } from "@shared/readings";
 import { cx } from "@/utils/cx";
 
 /** A line of each day's average. The table has every value. */

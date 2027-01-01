@@ -1,4 +1,3 @@
-import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -16,16 +15,17 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
-import { dailyAverages } from "./daily-averages";
-import { formatAge, formatPatientNumber, type Patient } from "./people";
-import { average, formatDate, slotLabel, SLOTS, type Reading } from "./readings";
+import { dailyAverages } from "../shared/daily-averages";
+import { formatAge, formatPatientNumber, type Patient } from "../shared/people";
+import { average, formatDate, slotLabel, SLOTS, type Reading } from "../shared/readings";
 import {
   formatRange,
   reportRange,
   REPORTS,
   reportStats,
+  type Report,
   type ReportChoice,
-} from "./reports";
+} from "../shared/reports";
 
 const asset = (name: string) => path.join(process.cwd(), "assets", "pdf", name);
 const fontFile = (file: string, weight: number) => asset(`${file}-${weight}-normal.woff`);
@@ -130,28 +130,22 @@ const styles = StyleSheet.create({
   footerText: { flex: 1, maxLines: 1, textOverflow: "ellipsis" },
 });
 
-type Report = {
-  patient: Patient;
-  choice: ReportChoice;
-  today: string;
-  /** At least one, newest day first. */
-  readings: Reading[];
-};
+type Contents = Pick<Report, "patient" | "choice" | "today" | "readings">;
 
-/** A report as a PDF file. */
-export function reportPdf(report: Report) {
+/** A report as a PDF file. It needs at least one reading. */
+export function reportPdf(report: Contents) {
   return renderToBuffer(<ReportDocument {...report} />);
 }
 
 /** "sweety-report-SW-1001-2026-12-01-to-2026-12-31.pdf". No names. */
-export function reportFileName({ patient, choice, today }: Omit<Report, "readings">) {
-  const { from, to } = reportRange(choice, today);
+export function reportFileName(patient: Patient, choice: ReportChoice) {
+  const { from, to } = reportRange(choice);
   const dates = from === to ? from : `${from}-to-${to}`;
   return `sweety-report-${formatPatientNumber(patient.patientNumber)}-${dates}.pdf`;
 }
 
-function ReportDocument({ patient, choice, today, readings }: Report) {
-  const range = reportRange(choice, today);
+function ReportDocument({ patient, choice, today, readings }: Contents) {
+  const range = reportRange(choice);
   const name = printable(patient.name.normalize("NFC"));
   const patientId = `Patient ID ${formatPatientNumber(patient.patientNumber)}`;
   const madeOn = formatDate(today, { day: "numeric", month: "short", year: "numeric" });
@@ -164,11 +158,6 @@ function ReportDocument({ patient, choice, today, readings }: Report) {
       <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
     </View>
   );
-  const rows = choice.type === "daily" ? [] : tableRows(readings);
-  const laterPages: string[][][] = [];
-  for (let first = ROWS_ON_FIRST_PAGE; first < rows.length; first += ROWS_ON_LATER_PAGES) {
-    laterPages.push(rows.slice(first, first + ROWS_ON_LATER_PAGES));
-  }
 
   return (
     <Document title="Blood glucose report" creator="Sweety" producer="Sweety">
@@ -203,17 +192,11 @@ function ReportDocument({ patient, choice, today, readings }: Report) {
         ) : (
           <>
             <Chart {...range} readings={readings} />
-            <ReadingsTable rows={rows.slice(0, ROWS_ON_FIRST_PAGE)} />
+            <ReadingsTable rows={tableRows(readings)} />
           </>
         )}
         {footer}
       </Page>
-      {laterPages.map((pageRows, index) => (
-        <Page key={index} size="A4" style={styles.page}>
-          <ReadingsTable rows={pageRows} />
-          {footer}
-        </Page>
-      ))}
     </Document>
   );
 }
@@ -331,29 +314,22 @@ function DayReadings({ readings }: { readings: Reading[] }) {
   );
 }
 
-// The first page has room for a whole month below the chart.
-const ROWS_ON_FIRST_PAGE = 31;
-const ROWS_ON_LATER_PAGES = 53;
+// Leaves room for a whole month below the chart, on one page.
 const ROW_HEIGHT = 13.8;
 const TABLE_PADDING = 12;
 
 /** A row for every day with readings, oldest first: date, each slot, daily average. */
 function tableRows(readings: Reading[]) {
   const byDate = [...Map.groupBy(readings, ({ date }) => date)].reverse();
-  const year =
-    byDate[0][0].slice(0, 4) === byDate.at(-1)![0].slice(0, 4) ? undefined : "numeric";
 
   return byDate.map(([date, taken]) => [
-    formatDate(date, { weekday: "short", day: "numeric", month: "short", year }),
+    formatDate(date, { weekday: "short", day: "numeric", month: "short" }),
     ...SLOTS.map(({ id }) => String(taken.find(({ slot }) => slot === id)?.value ?? "–")),
     average(taken.map(({ value }) => value)).toFixed(1),
   ]);
 }
 
-/**
- * One page's rows. They are drawn straight onto the page: as elements, a few
- * years of them would keep the server busy for many seconds.
- */
+/** The rows are drawn straight onto the page, which is much faster than elements. */
 function ReadingsTable({ rows }: { rows: string[][] }) {
   return (
     <View style={{ marginTop: 8 }}>

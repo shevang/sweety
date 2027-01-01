@@ -3,9 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingReadings } from "@/components/dashboard/loading-readings";
 import { MyDoctors } from "@/components/dashboard/my-doctors";
-import { getDoctors } from "@/lib/queries";
-import { getUser } from "@/lib/session";
-import { getToday } from "@/lib/today";
+import { getDoctors, getMe } from "@/lib/api";
 
 export const metadata: Metadata = { title: "My doctors" };
 
@@ -18,10 +16,7 @@ export default function DoctorsPage() {
 }
 
 async function DoctorsContent() {
-  const user = await getUser();
-  if (!user) redirect("/login");
-  if (user.role !== "patient") redirect("/dashboard");
-
-  const [today, doctors] = await Promise.all([getToday(), getDoctors(user.id)]);
-  return <MyDoctors user={user} today={today} doctors={doctors} />;
+  const [me, doctors] = await Promise.all([getMe(), getDoctors()]);
+  if (!me) redirect("/login");
+  return <MyDoctors user={me.user} today={me.today} doctors={doctors} />;
 }

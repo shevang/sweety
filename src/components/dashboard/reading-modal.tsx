@@ -1,8 +1,8 @@
 "use client";
 
 import { parseDate } from "@internationalized/date";
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { deleteReading, saveReading } from "@/app/dashboard/actions";
 import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
 import { hintTextClassName } from "@/components/base/input/hint-text";
@@ -23,7 +23,8 @@ import {
   type Reading,
   type ReadingErrors,
   type SlotId,
-} from "@/lib/readings";
+} from "@shared/readings";
+import { deleteReading, saveReading } from "@/lib/save";
 import { useMediaQuery } from "@/lib/use-media-query";
 
 /** A reading to edit, or the date and slot to start a new one with. */
@@ -56,6 +57,7 @@ export function ReadingModal({
   onSaved: (date: string) => void;
   onDelete: (reading: Reading) => void;
 }) {
+  const router = useRouter();
   const [date, setDate] = useState(draft.date);
   const [slot, setSlot] = useState<string>(draft.slot);
   const [value, setValue] = useState(draft.value?.toString() ?? "");
@@ -73,13 +75,10 @@ export function ReadingModal({
     if (Object.keys(invalid).length) return;
 
     startTransition(async () => {
-      try {
-        const rejected = await saveReading(input, id);
-        if (rejected) setErrors(rejected);
-        else onSaved(date);
-      } catch {
-        setErrors({ form: "Couldn't reach the server. Please try again." });
-      }
+      const rejected = await saveReading(input, id);
+      if (rejected) return setErrors(rejected);
+      router.refresh();
+      onSaved(date);
     });
   }
 
@@ -196,6 +195,7 @@ export function DeleteDialog({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const router = useRouter();
   const [error, setError] = useState<string>();
   const day = formatDate(reading.date, { day: "numeric", month: "long", year: "numeric" });
 
@@ -209,13 +209,12 @@ export function DeleteDialog({
       pendingLabel="Deleting…"
       onConfirm={async () => {
         setError(undefined);
-        const failure = await deleteReading(reading.id).catch(
-          () => "Couldn't reach the server. Please try again.",
-        );
+        const failure = await deleteReading(reading.id);
         if (failure) {
           setError(failure);
           throw new Error(failure); // Keeps the dialog open.
         }
+        router.refresh();
       }}
     >
       {error && <ErrorText>{error}</ErrorText>}

@@ -13,6 +13,9 @@ export type Patient = {
   patientNumber: number;
 };
 
+/** Whoever is signed in. */
+export type User = Patient & { role: Role };
+
 export type Doctor = { id: string; name: string; email: string };
 
 export const EARLIEST_BIRTH = "1900-01-01";

@@ -23,8 +23,8 @@ import {
 } from "@/components/base/table/table";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { AnimatedNumber } from "@/components/motion/animated-number";
-import { formatAge, formatPatientNumber, type Patient } from "@/lib/people";
-import { average, formatDate, slotLabel, SLOTS, type Reading } from "@/lib/readings";
+import { formatAge, formatPatientNumber, type Patient } from "@shared/people";
+import { average, formatDate, slotLabel, SLOTS, type Reading } from "@shared/readings";
 import {
   EARLIEST,
   formatRange,
@@ -36,7 +36,7 @@ import {
   shiftReportDate,
   type ReportChoice,
   type ReportType,
-} from "@/lib/reports";
+} from "@shared/reports";
 import { cx } from "@/utils/cx";
 import { DownloadReport } from "./download-report";
 import { MonthChart } from "./month-chart";
@@ -77,8 +77,9 @@ export function Reports({
   const step = picked.type === "daily" ? "day" : "month";
   const isLatest =
     step === "day" ? picked.date >= today : picked.date.slice(0, 7) >= today.slice(0, 7);
-  const range = reportRange(choice, today);
+  const range = reportRange(choice);
   const path = patient ? `/dashboard/patients/${patient.id}` : "/dashboard/reports";
+  const pdfPath = patient ? `/api/patients/${patient.id}/reports/pdf` : "/api/reports/pdf";
   const openDraft = patient ? undefined : (draft: Draft) => openForm(draft, today);
 
   return (
@@ -160,13 +161,18 @@ export function Reports({
           className={cx("flex flex-col gap-4 transition-opacity", loading && "opacity-50")}
         >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h2 aria-live="polite" className="text-headline-medium text-text-primary">
-              {formatRange(range)}
-            </h2>
+            <div aria-live="polite">
+              <h2 className="text-headline-medium text-text-primary">{formatRange(range)}</h2>
+              {choice.type === "monthly" && (
+                <p className="mt-1 text-body-regular text-text-secondary">
+                  The month before {formatDate(choice.date, { month: "long", year: "numeric" })}
+                </p>
+              )}
+            </div>
             {readings.length > 0 && (
               <DownloadReport
                 key={reportHref(choice, path)} // An error belongs to one report.
-                href={reportHref(choice, `${path}/pdf`)}
+                href={reportHref(choice, pdfPath)}
                 disabled={loading}
               />
             )}
@@ -201,11 +207,7 @@ export function Reports({
               {openDraft && (
                 <Button
                   leadingIcon={RiAddLine}
-                  onClick={() => openDraft({
-                      // This month's report ends on a day still to come.
-                      date: range.to < today ? range.to : today,
-                      slot: SLOTS[0].id,
-                    })}
+                  onClick={() => openDraft({ date: range.to, slot: SLOTS[0].id })}
                 >
                   Add reading
                 </Button>
@@ -304,7 +306,7 @@ function DayReadings({
   );
 }
 
-const DAYS_PER_PAGE = 31;
+const DAYS_PER_PAGE = 10;
 
 /**
  * Every day with readings, as a table row. The page is in the URL: ?page=2.
@@ -328,7 +330,6 @@ function AllReadings({
   }, []);
 
   const dates = [...new Set(readings.map(({ date }) => date))];
-  const year = dates[0].slice(0, 4) === dates.at(-1)!.slice(0, 4) ? undefined : "numeric";
 
   const totalPages = Math.ceil(dates.length / DAYS_PER_PAGE);
   const page = Number.isInteger(requested)
@@ -374,7 +375,6 @@ function AllReadings({
               weekday: "short",
               day: "numeric",
               month: "short",
-              year,
             });
             return (
               <TableRow key={date} id={date}>

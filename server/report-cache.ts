@@ -1,7 +1,6 @@
-import "server-only";
 import { randomUUID } from "node:crypto";
 import { getReadingsBetween } from "./queries";
-import type { Reading } from "./readings";
+import type { Reading } from "../shared/readings";
 import { redis } from "./redis";
 
 // A safety net for changes made outside the app, such as directly in SQL.
