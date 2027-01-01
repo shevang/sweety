@@ -1,25 +1,21 @@
 "use client";
 
-import { parseDate } from "@internationalized/date";
-import { RiArrowLeftSLine, RiPencilLine } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftSLine, RiPencilLine } from "@remixicon/react";
 import Link from "next/link";
-import { useId, useState, useTransition, type FormEvent } from "react";
-import { addDoctor, removeDoctor, saveBirthDate } from "@/app/dashboard/doctors/actions";
+import { useState, useTransition, type FormEvent } from "react";
+import { removeDoctor, saveBirthDate } from "@/app/dashboard/doctors/actions";
 import { Button } from "@/components/base/buttons/button";
-import { DatePicker } from "@/components/base/date-picker/date-picker";
 import { hintTextClassName } from "@/components/base/input/hint-text";
-import { Input } from "@/components/base/input/input";
 import { AlertDialog } from "@/components/base/modal/modal";
 import {
-  birthDateError,
-  EARLIEST_BIRTH,
   formatAge,
   formatPatientNumber,
   type Doctor,
   type Patient,
 } from "@/lib/people";
 import { formatDate } from "@/lib/readings";
-import { useMediaQuery } from "@/lib/use-media-query";
+import { AddDoctorModal } from "./add-doctor-modal";
+import { BirthDateField } from "./birth-date-field";
 
 const OFFLINE = "Couldn't reach the server. Please try again.";
 const card = "min-w-0 rounded-3xl border border-border-button-default p-4 sm:p-6";
@@ -34,34 +30,12 @@ export function MyDoctors({
   today: string;
   doctors: Doctor[];
 }) {
-  const [email, setEmail] = useState("");
-  // Undefined until typed in, so the field follows the saved date.
-  const [typedBirthDate, setTypedBirthDate] = useState<string>();
-  const birthDate = typedBirthDate ?? user.dateOfBirth ?? "";
-  const [error, setError] = useState<{ field: "email" | "birthDate"; message: string }>();
-  const [pending, startTransition] = useTransition();
+  const [addOpen, setAddOpen] = useState(false);
+  const [addKey, setAddKey] = useState(0);
   // Outlives `removeOpen` so the text stays put while the dialog animates out.
   const [removing, setRemoving] = useState<Doctor>();
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removeError, setRemoveError] = useState<string>();
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (pending) return;
-    const birthDateProblem = birthDateError(birthDate, today);
-    if (email.trim() && birthDateProblem) {
-      setError({ field: "birthDate", message: birthDateProblem });
-      return;
-    }
-    startTransition(async () => {
-      const failure = await addDoctor(email, birthDate).catch(() => OFFLINE);
-      setError(failure ? { field: "email", message: failure } : undefined);
-      if (!failure) {
-        setEmail("");
-        setTypedBirthDate(undefined);
-      }
-    });
-  }
 
   return (
     <>
@@ -80,37 +54,18 @@ export function MyDoctors({
 
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
         <section className={card}>
-          <h2 className="text-headline-medium text-text-primary">Who can view your reports</h2>
-          <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-4">
-            <div>
-              <Input
-                label="Doctor's email address"
-                type="email"
-                autoComplete="off"
-                placeholder="doctor@example.com"
-                isInvalid={error?.field === "email"}
-                value={email}
-                onChange={(value) => {
-                  setEmail(value);
-                  setError(undefined);
-                }}
-              />
-              {error?.field === "email" && <FieldError>{error.message}</FieldError>}
-            </div>
-            <BirthDateField
-              label="Your date of birth"
-              value={birthDate}
-              today={today}
-              error={error?.field === "birthDate" ? error.message : undefined}
-              onChange={(value) => {
-                setTypedBirthDate(value);
-                setError(undefined);
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-headline-medium text-text-primary">Who can view your reports</h2>
+            <Button
+              leadingIcon={RiAddLine}
+              onClick={() => {
+                setAddKey((key) => key + 1); // Start with an empty form.
+                setAddOpen(true);
               }}
-            />
-            <Button type="submit" className="self-start" disabled={pending}>
-              {pending ? "Adding…" : "Add doctor"}
+            >
+              Add doctor
             </Button>
-          </form>
+          </div>
           {doctors.length ? (
             <ul className="mt-4 divide-y divide-separator-border border-t border-separator-border">
               {doctors.map((doctor) => (
@@ -158,6 +113,13 @@ export function MyDoctors({
         </section>
       </div>
 
+      <AddDoctorModal
+        key={addKey}
+        savedBirthDate={user.dateOfBirth}
+        today={today}
+        isOpen={addOpen}
+        onOpenChange={setAddOpen}
+      />
       {removing && (
         <AlertDialog
           isOpen={removeOpen}
@@ -183,14 +145,6 @@ export function MyDoctors({
         </AlertDialog>
       )}
     </>
-  );
-}
-
-function FieldError({ children }: { children: string }) {
-  return (
-    <p role="alert" className={`mt-1 ${hintTextClassName(true)}`}>
-      {children}
-    </p>
   );
 }
 
@@ -269,52 +223,5 @@ function BirthDate({ saved, today }: { saved: string | null; today: string }) {
         )}
       </div>
     </form>
-  );
-}
-
-/** The calendar from the reports page, starting with a choice of year. */
-function BirthDateField({
-  label,
-  value,
-  today,
-  error,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  today: string;
-  error?: string;
-  onChange: (date: string) => void;
-}) {
-  const id = useId();
-  const isWide = useMediaQuery("(min-width: 768px)");
-
-  return (
-    <div role="group" aria-labelledby={id} className="flex flex-col">
-      <span id={id} className="text-body-medium text-text-primary">
-        {label}
-      </span>
-      <DatePicker
-        chooseYear
-        aria-label={label}
-        className="mt-1 w-full"
-        // Beside the field when there is room, so a whole month fits in a short window.
-        placement={isWide ? "right top" : "bottom"}
-        offset={isWide ? 28 : 4}
-        minValue={parseDate(EARLIEST_BIRTH)}
-        maxValue={parseDate(today)}
-        outOfRangeMessage="Choose a date from 1900 to today."
-        isInvalid={Boolean(error)}
-        value={value ? parseDate(value) : null}
-        onChange={(date) => date && onChange(date.toString())}
-      />
-      {error ? (
-        <FieldError>{error}</FieldError>
-      ) : (
-        <p className="mt-1 text-caption-1-medium text-text-secondary">
-          Your doctor sees your age, worked out from this.
-        </p>
-      )}
-    </div>
   );
 }

@@ -17,15 +17,30 @@ function connect(url: string) {
   client.on("ready", () => {
     reported = false;
   });
+  // Over once the first attempt has worked, failed or taken too long.
+  const firstAttempt = new Promise<void>((resolve) => {
+    client.once("ready", resolve);
+    client.once("error", () => resolve());
+    setTimeout(resolve, 1000);
+  });
   client.connect().catch(() => {}); // Already reported above.
-  return client;
+  return { client, firstAttempt };
 }
 
 // Reuse one connection across hot reloads in development.
-const globalForRedis = globalThis as unknown as { redis?: ReturnType<typeof connect> };
+const globalForRedis = globalThis as unknown as {
+  redisConnection?: ReturnType<typeof connect>;
+};
 
-/** The Redis client, or null when REDIS_URL is not set. */
-export function redis() {
+/**
+ * The Redis client, or null when REDIS_URL is not set. Only the first use after
+ * the app starts waits for the connection, so that it isn't skipped.
+ */
+export async function redis() {
   if (!process.env.REDIS_URL) return null;
-  return (globalForRedis.redis ??= connect(process.env.REDIS_URL));
+  const { client, firstAttempt } = (globalForRedis.redisConnection ??= connect(
+    process.env.REDIS_URL,
+  ));
+  await firstAttempt;
+  return client;
 }

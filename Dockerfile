@@ -1,0 +1,30 @@
+# One image for the app, the background worker and the database setup.
+# docker-compose.yml runs it three times with different commands.
+FROM node:22-slim AS base
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+FROM base AS build
+COPY package.json package-lock.json ./
+# Install scripts only prepare the PostgreSQL and Redis that npm run dev uses.
+RUN npm ci --ignore-scripts
+COPY . .
+RUN npm run build
+
+FROM base AS packages
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
+
+FROM base
+ENV NODE_ENV=production
+COPY --from=packages /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/.next ./.next
+COPY package.json next.config.ts ./
+COPY public ./public
+# The logo and fonts for PDF reports.
+COPY assets/pdf ./assets/pdf
+COPY db ./db
+COPY scripts ./scripts
+USER node
+EXPOSE 3000
+CMD ["node", "node_modules/next/dist/bin/next", "start"]

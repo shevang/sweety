@@ -32,11 +32,13 @@ import {
   reportHref,
   reportRange,
   REPORTS,
+  reportStats,
   shiftReportDate,
   type ReportChoice,
   type ReportType,
 } from "@/lib/reports";
 import { cx } from "@/utils/cx";
+import { DownloadReport } from "./download-report";
 import { MonthChart } from "./month-chart";
 import { MonthPicker } from "./month-picker";
 import { Pager } from "./pager";
@@ -68,9 +70,7 @@ export function Reports({
   function show(next: ReportChoice) {
     startLoading(() => {
       setPicked(next);
-      router.push(reportHref(next, patient && `/dashboard/patients/${patient.id}`), {
-        scroll: false,
-      });
+      router.push(reportHref(next, path), { scroll: false });
     });
   }
 
@@ -78,6 +78,7 @@ export function Reports({
   const isLatest =
     step === "day" ? picked.date >= today : picked.date.slice(0, 7) >= today.slice(0, 7);
   const range = reportRange(choice, today);
+  const path = patient ? `/dashboard/patients/${patient.id}` : "/dashboard/reports";
   const openDraft = patient ? undefined : (draft: Draft) => openForm(draft, today);
 
   return (
@@ -158,9 +159,18 @@ export function Reports({
           aria-busy={loading}
           className={cx("flex flex-col gap-4 transition-opacity", loading && "opacity-50")}
         >
-          <h2 aria-live="polite" className="text-headline-medium text-text-primary">
-            {formatRange(range)}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 aria-live="polite" className="text-headline-medium text-text-primary">
+              {formatRange(range)}
+            </h2>
+            {readings.length > 0 && (
+              <DownloadReport
+                key={reportHref(choice, path)} // An error belongs to one report.
+                href={reportHref(choice, `${path}/pdf`)}
+                disabled={loading}
+              />
+            )}
+          </div>
           {readings.length ? (
             <>
               <Stats readings={readings} />
@@ -209,17 +219,9 @@ export function Reports({
 }
 
 function Stats({ readings }: { readings: Reading[] }) {
-  const values = readings.map(({ value }) => value);
-  const stats = [
-    { label: "Average", value: average(values), decimals: 1, unit: "mg/dl" },
-    { label: "Lowest", value: Math.min(...values), unit: "mg/dl" },
-    { label: "Highest", value: Math.max(...values), unit: "mg/dl" },
-    { label: "Readings", value: readings.length },
-  ];
-
   return (
     <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {stats.map(({ label, value, decimals, unit }) => (
+      {reportStats(readings).map(({ label, value, decimals, unit }) => (
         <div key={label} className="rounded-3xl border border-border-button-default p-4">
           <dt className="text-body-medium text-text-secondary">{label}</dt>
           <dd className="mt-2 text-title-1-semibold text-text-primary">

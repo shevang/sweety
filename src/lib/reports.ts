@@ -1,5 +1,5 @@
 // Shared by the browser and the server.
-import { formatDate, isRealDate } from "./readings";
+import { average, formatDate, isRealDate, type Reading } from "./readings";
 
 export const REPORTS = [
   { id: "daily", label: "Daily" },
@@ -53,6 +53,17 @@ export function formatRange({ from, to }: { from: string; to: string }) {
   if (from === to) return end;
   const year = from.slice(0, 4) === to.slice(0, 4) ? undefined : "numeric";
   return `${formatDate(from, { day: "numeric", month: "short", year })} – ${end}`;
+}
+
+/** The numbers at the top of a report. Needs at least one reading. */
+export function reportStats(readings: Reading[]) {
+  const values = readings.map(({ value }) => value);
+  return [
+    { label: "Average", value: average(values), decimals: 1, unit: "mg/dl" },
+    { label: "Lowest", value: Math.min(...values), unit: "mg/dl" },
+    { label: "Highest", value: Math.max(...values), unit: "mg/dl" },
+    { label: "Readings", value: values.length },
+  ];
 }
 
 /** One step back or forward: a day for the daily report, otherwise a month. */

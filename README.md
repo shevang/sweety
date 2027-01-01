@@ -14,6 +14,8 @@ average, and look back with daily and monthly reports.
   - *Month-to-date:* the 1st of this month to that date. If the date is in an
     earlier month, it runs from that date to today instead.
   - *Monthly:* a whole month, which you pick from a list of months.
+- **PDF reports:** **Download PDF** on a report saves it with the Sweety logo. See
+  [PDF reports](#pdf-reports).
 - **Reminders:** choose a time for each slot. If that reading isn't recorded by
   then, Sweety reminds you. This only works while Sweety is open in the browser.
 - **Doctors:** a patient can add a doctor, who can then view that patient's
@@ -53,6 +55,45 @@ Linux, installing Redis that way needs `make`.
    Ctrl+C stops the app and everything it started.
 
 4. Open <http://localhost:3000> and sign up, or add sample data as below.
+
+## Run it with Docker
+
+This starts PostgreSQL, Redis, the app and the background worker together. You
+need [Docker Desktop](https://www.docker.com/products/docker-desktop/), but not
+Node.js.
+
+1. Create a file named `.env` next to `docker-compose.yml`. Use only letters and
+   numbers in the passwords. The 9 pm reminder log uses the time zone:
+
+   ```
+   POSTGRES_PASSWORD=your-password
+   REDIS_PASSWORD=your-password
+   TZ=Asia/Kolkata
+   ```
+
+2. Stop `npm run dev` if it's running, because both use the same ports. Then:
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Open <http://localhost:3000>.
+
+| Command                         | What it does                                      |
+| ------------------------------- | ------------------------------------------------- |
+| `docker compose up --build`     | Starts everything, with your latest code          |
+| `docker compose up -d db redis` | Starts only PostgreSQL and Redis                  |
+| `docker compose down`           | Stops everything. Accounts and readings are kept  |
+| `docker compose down -v`        | Stops everything and **deletes** the database     |
+
+- Docker has its own database, separate from the one `npm run dev` makes in
+  `.postgres/`. Accounts from one aren't in the other.
+- To work on the code with Docker's database, start only `db` and `redis`, use
+  the same passwords in `.env.local`, then run `npm run db:migrate` and
+  `npm run dev`. `npm run db:seed` works too.
+- PostgreSQL keeps the password it was first started with. Changing it in `.env`
+  later doesn't change the database.
+- The app only answers on this computer.
 
 ## Add sample data
 
@@ -154,6 +195,19 @@ A page past the last one has an empty `data` list. An invalid `page` or
 `limit` gets a 400 response, and a visitor who isn't signed in gets a 401 and a
 doctor gets a 403, all with an `error` message. To try it, sign in and open
 <http://localhost:3000/readings?page=1&limit=31> in the same browser.
+
+## PDF reports
+
+**Download PDF** saves the report on screen: the patient's name, ID and age, the
+numbers, the chart, and every reading in the period. A month fits on one A4 page.
+
+- Patients can download their own reports, and doctors those of their patients.
+  This is checked on every download.
+- PDFs are made when asked for and never stored on the server.
+- Names can use Latin and Devanagari (Hindi) letters. Others show as `?`.
+
+The design is in `src/lib/report-pdf.tsx`, and its logo and fonts are in
+`assets/pdf/`.
 
 ## Report caching
 

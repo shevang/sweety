@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
+    "@react-pdf/renderer": "^4.9.2",
     "@remixicon/react": "^4.9.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.9.10",

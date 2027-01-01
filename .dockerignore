@@ -1,0 +1,15 @@
+# Installed and built inside the image.
+node_modules
+.next
+*.tsbuildinfo
+next-env.d.ts
+
+# Passwords and local data must never end up in an image.
+.env*
+.postgres
+.vscode
+
+.git
+*.md
+Dockerfile
+docker-compose.yml

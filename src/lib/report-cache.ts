@@ -25,7 +25,7 @@ const STORE = `
 
 /** A report's readings, from Redis if they are there, otherwise the database. */
 export async function getReportReadings(userId: string, from: string, to: string) {
-  const client = redis();
+  const client = await redis();
   if (!client) return getReadingsBetween(userId, from, to);
 
   const field = `${from}:${to}`;
@@ -60,7 +60,7 @@ export async function getReportReadings(userId: string, from: string, to: string
 /** Call after any change to a user's readings, once it is saved. */
 export async function clearReports(userId: string) {
   try {
-    await redis()
+    await (await redis())
       ?.multi()
       .set(markerKey(userId), randomUUID(), { EX: 24 * 60 * 60 })
       .del(reportsKey(userId))
